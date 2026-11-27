@@ -44,7 +44,7 @@ anywhere it scans makes it ignore the image as a duplicate.
 
 Game Compressor (the keieksof fork, v1.1.3-smp17) packs a game folder into `<TITLEID>.ffpfsc`,
 an exFAT image inside a compressed PFS file that ShadowMountPlus mounts. Measured on
-2026-10-09 on a CFI-1116A at 13.40, the cost outweighed the space:
+2026-10-09 on a CFI-1100 series console at 13.40, the cost outweighed the space:
 
 - Its read-speed test through `/system_ex/app/<ID>` gave 118 MB/s and about 35 MB/s for two
   compressed games, against 871 and 880 MB/s for two games as folders. ShadowMountPlus's README

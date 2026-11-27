@@ -8,7 +8,7 @@ own.
 The flake builds `pst` for x86_64-linux and aarch64-linux. On the PS5 it works through payloads:
 Payload Manager 0.6.3 or newer and ftpsrv have to be running, and `pst` starts the App Dumper,
 Garlic SaveMgr, the Web File Manager and shsrv when a command needs them. The console facts it
-rests on were measured on a PS5 CFI-1116A at firmware 13.40.
+rests on were measured on a launch-model PS5 (CFI-1100 series) at firmware 13.40.
 
 The flake also has a NixOS module for a NixOS that runs on the PS5 itself. It builds the kernel
 only, and the research behind it ran nothing on a console, so treat it as untested on hardware.

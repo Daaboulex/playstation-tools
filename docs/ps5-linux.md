@@ -1,6 +1,6 @@
 # Linux, and NixOS, on a PS5 at 13.40
 
-Researched 2026-10-26 for a CFI-1116A (launch disc model) on firmware 13.40. Nothing was run
+Researched 2026-10-26 for a launch disc model (CFI-1100 series) on firmware 13.40. Nothing was run
 on a console for this research. Each claim says how it was checked:
 
 - **source**: read in the code of the five `ps5-linux` repositories, cloned on 2026-10-26

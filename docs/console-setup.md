@@ -1,6 +1,7 @@
 # Console setup
 
-How the PS5 side `pst` works with is set up, with the facts measured on a CFI-1116A at 13.40.
+How the PS5 side `pst` works with is set up, with the facts measured on a launch-model PS5
+(CFI-1100 series) at 13.40.
 
 ## Payloads
 
@@ -39,7 +40,7 @@ the console has no DNS until nanoDNS runs, which keeps it off PSN before a jailb
 `pst temps` gives the SoC and CPU temperature and the CPU clock. The kernel log (ShadowMountPlus
 `kernel-log`) has a `[SceSystemStateMgr]` table, printed on every power-mode change, with the
 clock of each CPU core, the GPU clock (`GFX`), two more clocks (`F` and `U`, lower at idle),
-`FAN` and `BAPM`. Measured on 2026-10-09 on a cleaned CFI-1116A at 13.40:
+`FAN` and `BAPM`. Measured on 2026-10-09 on a freshly cleaned CFI-1100 series console at 13.40:
 
 | State | SoC | CPU | CPU clock | GPU clock |
 |---|---|---|---|---|
