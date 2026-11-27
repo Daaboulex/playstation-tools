@@ -24,6 +24,6 @@ fake_self in pst.py reproduces the fSELF output of flatz's make_fself.py, which
 was published without a licence; credit for the format and the script is
 flatz's.
 
-patches/liborbispkg-chunk-sha-size.patch modifies LibOrbisPkg
-(https://github.com/maxton/LibOrbisPkg) and is licensed under the GNU Lesser
-General Public License version 3 or later, as LibOrbisPkg is.
+The patch that the temporary fix liborbispkg-playgo-chunk-sha applies modifies
+LibOrbisPkg (https://github.com/maxton/LibOrbisPkg) and is licensed under the
+GNU Lesser General Public License version 3 or later, as LibOrbisPkg is.

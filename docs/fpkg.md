@@ -51,10 +51,7 @@ zero passcode when the dump has none. An update (`-patch` folder) is not merged.
 
 ## The pkgtool patch
 
-The flake's pkgtool carries
-[`patches/liborbispkg-chunk-sha-size.patch`](../patches/liborbispkg-chunk-sha-size.patch),
-applied by
-[`overlays/liborbispkg-playgo-chunk-sha.nix`](../overlays/liborbispkg-playgo-chunk-sha.nix).
+The flake's pkgtool carries a patch, applied by the temporary fix `liborbispkg-playgo-chunk-sha`.
 Unpatched, `pkg_build` sizes the PlayGo chunk hash
 table before counting the entry table and the hash table itself into the 512 KiB body alignment,
 so a package whose body ends just past a boundary fails with "Playgo Chunk hash file was not

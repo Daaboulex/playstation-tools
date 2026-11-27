@@ -144,5 +144,5 @@ Y2JB and avatars say how to put a backup back.
 ## License
 
 MIT, see [LICENSE](LICENSE).
-[`patches/liborbispkg-chunk-sha-size.patch`](patches/liborbispkg-chunk-sha-size.patch) changes
-LibOrbisPkg and is LGPL-3.0-or-later like LibOrbisPkg itself.
+The patch the temporary fix `liborbispkg-playgo-chunk-sha` applies changes LibOrbisPkg and is
+LGPL-3.0-or-later like LibOrbisPkg itself.
