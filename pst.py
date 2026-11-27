@@ -2963,7 +2963,7 @@ def main(argv):
     )
     update.add_argument("name")
     y2jb = commands.add_parser(
-        "y2jb", help="install notmaj0r's Y2JB, put our icon on its tile, rename it"
+        "y2jb", help="install notmaj0r's Y2JB, put a chosen icon on its tile, rename it"
     )
     y2jb.add_argument("--install", action="store_true")
     y2jb.add_argument("--pkg", metavar="YOUTUBE_PKG")
