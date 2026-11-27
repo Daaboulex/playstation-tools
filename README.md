@@ -13,6 +13,12 @@ rests on were measured on a launch-model PS5 (CFI-1100 series) at firmware 13.40
 The flake also has a NixOS module for a NixOS that runs on the PS5 itself. It builds the kernel
 only, and the research behind it ran nothing on a console, so treat it as untested on hardware.
 
+For x86_64-linux it also packages
+[PSVIETHOA FPKG Builder](https://github.com/thanhsondev/PSVIETHOA-FPKG-Builder) as
+`psviethoa-fpkg-builder`: `fpkg-cli` and a desktop app that build, verify and unpack PS5 fake
+packages. It is unfree, and the flake follows its GitHub releases. Try it with
+`nix run github:Daaboulex/playstation-tools#psviethoa-fpkg-builder -- info`.
+
 ## Install
 
 Try it once without installing, with your PS5's address in place of the example one:
@@ -107,6 +113,8 @@ what the module builds and each step that is still missing.
 - `pst save-convert` rewrites Alchemy IGB and Toys for Bob saves only.
 - The NixOS module is for x86_64 only. Boot files, fan and boost, and Wi-Fi are not in it yet.
 - A kernel other than the default one builds only once the patch set applies to its source.
+- `psviethoa-fpkg-builder` is x86_64-linux only. Upstream has no licence and ships prebuilt
+  binaries only, with Sony's Publishing Tools inside; those run only under a Wine you install.
 
 ## When something fails
 

@@ -74,13 +74,19 @@
           pkgs = import inputs.nixpkgs {
             inherit system;
             overlays = [ self.overlays.default ];
+            config.allowUnfreePredicate = pkg: lib.getName pkg == "psviethoa-fpkg-builder";
           };
           python = pkgs.python3.withPackages (python: [ python.pillow ]);
         in
         {
           pre-commit.settings.hooks.trim-trailing-whitespace.excludes = [ "\\.patch$" ];
 
-          packages.default = pkgs.playstation-tools;
+          packages = {
+            default = pkgs.playstation-tools;
+          }
+          // lib.optionalAttrs (system == "x86_64-linux") {
+            inherit (pkgs) psviethoa-fpkg-builder;
+          };
 
           checks = {
             pst = pkgs.runCommand "pst-check" { } ''
@@ -110,6 +116,21 @@
               };
             in
             {
+              fpkg-builder-smoke = pkgs.runCommand "fpkg-builder-smoke" { } ''
+                export HOME="$TMPDIR/home"
+                mkdir -p "$HOME"
+                if ! ${lib.getExe pkgs.psviethoa-fpkg-builder} info > info.txt 2>&1; then
+                  cat info.txt
+                  echo "fpkg-cli info exited non-zero"
+                  exit 1
+                fi
+                if ! grep -q '^\[OK\] LibProsperoPkg engine' info.txt; then
+                  cat info.txt
+                  echo "fpkg-cli info did not report the LibProsperoPkg engine as loaded"
+                  exit 1
+                fi
+                touch "$out"
+              '';
               module-eval-nixos = inputs.std.lib.nixosModuleCheck {
                 inherit (inputs) nixpkgs;
                 inherit system;
@@ -122,11 +143,10 @@
             }
           );
 
-          apps.after-lock-update = {
-            type = "app";
-            program = lib.getExe (
-              pkgs.writeShellApplication {
-                name = "after-lock-update";
+          apps.after-lock-update =
+            let
+              kernelPin = pkgs.writeShellApplication {
+                name = "sync-kernel-pin";
                 runtimeInputs = [
                   pkgs.jq
                   pkgs.curl
@@ -135,10 +155,30 @@
                 ];
                 runtimeEnv.PATCH_SET_KERNEL = patchSetKernel;
                 text = builtins.readFile ./scripts/sync-kernel-pin.sh;
-              }
-            );
-            meta.description = "Point kernel.json at the kernel.org release the PS5 patch set targets";
-          };
+              };
+              fpkgBuilderPin = pkgs.writeShellApplication {
+                name = "sync-fpkg-builder-pin";
+                runtimeInputs = [
+                  pkgs.jq
+                  pkgs.curl
+                  pkgs.coreutils
+                ];
+                text = builtins.readFile ./scripts/sync-fpkg-builder-pin.sh;
+              };
+            in
+            {
+              type = "app";
+              program = lib.getExe (
+                pkgs.writeShellApplication {
+                  name = "after-lock-update";
+                  text = ''
+                    ${lib.getExe kernelPin}
+                    ${lib.getExe fpkgBuilderPin}
+                  '';
+                }
+              );
+              meta.description = "Point kernel.json at the kernel the PS5 patch set targets and fpkg-builder.json at the newest PSVIETHOA FPKG Builder release";
+            };
 
           devShells.default = pkgs.lib.mkForce (
             inputs.std.lib.mkDevShell { inherit pkgs config; } {

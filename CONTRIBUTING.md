@@ -138,7 +138,12 @@ under `state_dir()`.
   [`kernel.nix`](kernel.nix) builds the kernel.org release the patch set's `.config` names, with
   the tarball hash from [`kernel.json`](kernel.json), which `nix run .#after-lock-update`
   ([`scripts/sync-kernel-pin.sh`](scripts/sync-kernel-pin.sh)) writes.
-- [`package.nix`](package.nix) builds `pst`; [`overlay.nix`](overlay.nix) adds it to nixpkgs;
+- [`fpkg-builder.nix`](fpkg-builder.nix) packages PSVIETHOA FPKG Builder's x86_64 release at
+  the version and hash in [`fpkg-builder.json`](fpkg-builder.json), which `nix run
+  .#after-lock-update` ([`scripts/sync-fpkg-builder-pin.sh`](scripts/sync-fpkg-builder-pin.sh))
+  moves to the newest release, taking the hash from GitHub's published digest.
+- [`package.nix`](package.nix) builds `pst`; [`overlay.nix`](overlay.nix) adds it and the
+  builder to nixpkgs;
   [`overlays/`](overlays/) holds temporary fixes to nixpkgs packages in the standard's shape (a
   reason, a date, and the build that shows the fix is no longer needed); [`patches/`](patches/)
   holds the patch files they apply.
