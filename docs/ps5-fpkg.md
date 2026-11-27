@@ -84,6 +84,14 @@ Publishing Tools 2.79 through Wine.
 - The libraries come from your own firmware; [BackPork][bp] publishes the patches. ShadowMountPlus
   applies matching backports and sets a fakelib mode per game ([ShadowMountPlus][smp]).
 
+## Measured on 13.40
+
+On 2026-11-27 a game dump was rebuilt with PSVIETHOA FPKG Builder 3.2.0 (`fpkg-cli build
+--no-sony-sdk`, default preset), passed `fpkg-cli verify --full`, installed through
+ShadowMountPlus from a USB drive and ran on a PS5 at 13.40, with the kstuff 1.15 test3 build loaded
+in place of kstuff-lite. The same game's package as first received failed `fpkg-cli verify` on
+its CNT header's RSA wrap; the rebuild from its unpacked folder passed.
+
 ## Checking a package
 
 | Command | What it reads |
