@@ -102,6 +102,9 @@ repo with the next release.
 | Writes a console | payload-update, payload-remove, game-patches --send, playden-files, y2jb, avatar, avatar-pack, send, fself, save-push, fpkg --send |
 | Deletes local data | fpkg --remove-dump |
 
+A command that uses the PS5's FTP starts ftpsrv through Payload Manager when port 2121 refuses, and
+stops it when the command ends.
+
 Run a command that writes a console only when that exact run was asked for;
 [`check.py`](check.py) never runs one.
 

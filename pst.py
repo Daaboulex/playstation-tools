@@ -76,6 +76,9 @@ FPKG_SKIP |= {
     for index in range(31)
 }
 HOMEBREW = "/data/homebrew"
+FTP_PAYLOAD = "ftpsrv-drakmor"
+FTP_PROCESS = "ftpsrv.elf"
+STARTED_FTP = []
 PLAYDEN_INSTALLS = "/data/playden/runtime-state/installs.json"
 GAME_PATCH_REPOS = ("ZiZc3/VI-Patch",)
 GAME_PATCH_LOADERS = {
@@ -192,9 +195,57 @@ def http_json(url, **kwargs):
 
 def ftp(address=None):
     connection = ftplib.FTP()
-    connection.connect(address or host(), FTP_PORT, timeout=30)
+    try:
+        connection.connect(address or host(), FTP_PORT, timeout=30)
+    except ConnectionRefusedError:
+        if address is not None or STARTED_FTP:
+            raise
+        start_ftp()
+        connection.connect(host(), FTP_PORT, timeout=30)
     connection.login()
     return connection
+
+
+def port_open(port):
+    try:
+        with socket.create_connection((host(), port), timeout=3):
+            return True
+    except OSError:
+        return False
+
+
+def ftp_pids():
+    return {
+        item["pid"]
+        for item in pm("/processes_list")["processes"]
+        if item["name"] == FTP_PROCESS
+    }
+
+
+def start_ftp():
+    before = ftp_pids()
+    load_payload(FTP_PAYLOAD)
+    for _attempt in range(30):
+        started = ftp_pids() - before
+        if len(started) == 1 and port_open(FTP_PORT):
+            STARTED_FTP.append(started.pop())
+            return
+        time.sleep(0.5)
+    raise Fail(
+        f"no FTP server answered on port {FTP_PORT:d}, and {FTP_PAYLOAD} started from Payload Manager did not either"
+    )
+
+
+def stop_started_ftp():
+    while STARTED_FTP:
+        pid = STARTED_FTP.pop()
+        pm_post(f"/process_kill?pid={pid:d}")
+        for _attempt in range(10):
+            if pid not in ftp_pids():
+                break
+            time.sleep(0.5)
+        else:
+            raise Fail(f"pst started {FTP_PAYLOAD} (pid {pid:d}) and could not stop it")
 
 
 def ftp_read(path):
@@ -3359,12 +3410,18 @@ def main(argv):
     snapshot.add_argument("--dir")
     args = parser.parse_args(argv)
     handler = globals()["cmd_" + args.command.replace("-", "_")]
+    status = 0
     try:
         handler(args)
     except (Fail, OSError, ftplib.Error) as error:
         print("pst: " + str(error), file=sys.stderr)
-        return 1
-    return 0
+        status = 1
+    try:
+        stop_started_ftp()
+    except (Fail, OSError) as error:
+        print("pst: " + str(error), file=sys.stderr)
+        status = 1
+    return status
 
 
 if __name__ == "__main__":

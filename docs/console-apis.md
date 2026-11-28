@@ -7,7 +7,7 @@ in [`pst.py`](../pst.py) (`PM_PORT`, `DUMPER_PORT`, `GARLIC_PORT`, `FILE_MANAGER
 | Service | Port | Login | Started by |
 |---|---|---|---|
 | Payload Manager (itsPLK) | 8084 | none | the WebKit Autoloader or Y2JB |
-| ftpsrv (drakmor) | 2121 | anonymous | the autoload list |
+| ftpsrv (drakmor) | 2121 | anonymous | pst, through Payload Manager, when a command needs FTP and port 2121 refuses; stopped when the command ends |
 | PS5 App Dumper | 8081 | token in its `config.ini` | `pst dumper`, `pst status` reads it when running |
 | Garlic SaveMgr | 8082 | none | the `save-` commands |
 | ps5-web-file-manager | 8888 | none | `pst y2jb --pkg` |

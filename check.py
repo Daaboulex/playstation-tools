@@ -18,6 +18,8 @@ from PIL import Image, ImageChops
 
 import pst
 
+REAL_FTP = pst.ftp
+
 
 def sfo(entries):
     keys = b"".join(key.encode() + b"\x00" for key, _, _ in entries)
@@ -658,6 +660,7 @@ def main():
     check_game_patches()
     check_payload_replace()
     check_playden_files()
+    check_ftp_start()
     print("check: ok")
     return 0
 
@@ -848,6 +851,78 @@ def check_payload_replace():
         pst.mirror_entries,
         pst.github_latest,
         pst.verified_download,
+    ) = saved
+
+
+def check_ftp_start():
+    saved = (
+        pst.pm,
+        pst.pm_post,
+        pst.load_payload,
+        pst.port_open,
+        pst.ftplib.FTP,
+        pst.time.sleep,
+    )
+    processes = [{"pid": 7, "name": "kstuff.elf"}]
+    killed = []
+
+    def start(key):
+        assert key == pst.FTP_PAYLOAD, key
+        processes.append({"pid": 42, "name": pst.FTP_PROCESS})
+        return "/data/pldmgr/payloads/repo/ftpsrv/ftpsrv.elf"
+
+    def post(path, data=b"", headers=None):
+        pid = int(path.split("pid=")[1])
+        killed.append(pid)
+        processes[:] = [item for item in processes if item["pid"] != pid]
+        return b'{"ok":true}'
+
+    class Server:
+        def __init__(self):
+            self.logged_in = False
+
+        def connect(self, address, port, timeout):
+            if not any(item["name"] == pst.FTP_PROCESS for item in processes):
+                raise ConnectionRefusedError(111, "Connection refused")
+
+        def login(self):
+            self.logged_in = True
+
+    pst.pm = lambda path, **kwargs: {"processes": [dict(item) for item in processes]}
+    pst.pm_post = post
+    pst.load_payload = start
+    pst.port_open = lambda port: any(
+        item["name"] == pst.FTP_PROCESS for item in processes
+    )
+    pst.ftplib.FTP = Server
+    pst.time.sleep = lambda seconds: None
+
+    try:
+        REAL_FTP("192.0.2.9")
+    except ConnectionRefusedError:
+        pass
+    else:
+        raise AssertionError("an explicit address must not start ftpsrv")
+    assert pst.STARTED_FTP == []
+    assert REAL_FTP().logged_in
+    assert pst.STARTED_FTP == [42]
+    REAL_FTP()
+    assert [item["pid"] for item in processes if item["name"] == pst.FTP_PROCESS] == [
+        42
+    ]
+    pst.stop_started_ftp()
+    assert killed == [42] and pst.STARTED_FTP == []
+    pst.load_payload = lambda key: "/data/pldmgr/payloads/repo/ftpsrv/ftpsrv.elf"
+    expect_fail(REAL_FTP)
+    assert pst.STARTED_FTP == []
+
+    (
+        pst.pm,
+        pst.pm_post,
+        pst.load_payload,
+        pst.port_open,
+        pst.ftplib.FTP,
+        pst.time.sleep,
     ) = saved
 
 
