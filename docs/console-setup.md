@@ -70,3 +70,9 @@ Wine port: a native app (`FAKE77031`) plus a runtime kit in `/data/playden/kits/
 (0.2.0 accepts only kit H r8); it has no self-update; it stores the Steam sign-in token
 unencrypted on the console, readable by anyone on the network through the login-less FTP; a bug
 could overwrite Steam Cloud saves; a running game gets elevated rights.
+
+Playden reads its own state files, the game settings among them, only when Playden's user owns
+them. A file written over FTP belongs to the FTP server's user, so Playden reports that the game
+settings could not be read and saves none; FTP can change a mode but not an owner. Game settings
+change only in Playden. Deleting such a file makes Playden start its game settings over, keeping
+what each game last applied (read from its source on 2026-11-28).
