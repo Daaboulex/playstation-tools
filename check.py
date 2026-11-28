@@ -1,3 +1,4 @@
+import contextlib
 import hashlib
 import io
 import json
@@ -653,6 +654,7 @@ def main():
     assert pst.garlic_running() is False
     check_uploads()
     check_payload_manager()
+    check_game_patches()
     print("check: ok")
     return 0
 
@@ -716,6 +718,146 @@ class FakeFtp:
 
     def rmd(self, path):
         self.dirs.discard(path)
+
+    def retrbinary(self, command, callback):
+        path = command[len("RETR ") :]
+        if path not in self.files:
+            raise pst.ftplib.error_perm("550 no such file")
+        callback(self.files[path])
+
+
+def game_patch_xml(title_id="PPSA00001", metadata=None):
+    if metadata is None:
+        metadata = (
+            '<Metadata Title="Synthetic" Name="Faster" AppVer="01.000.000"'
+            ' AppElf="eboot.bin"><PatchList>'
+            '<Line Type="bytes" Address="0x00001000" Value="9090" />'
+            "</PatchList></Metadata>"
+        )
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        f"<Patch><TitleID><ID>{title_id}</ID></TitleID>{metadata}</Patch>"
+    ).encode()
+
+
+def check_game_patches():
+    parsed = pst.parse_game_patch(game_patch_xml(), "PPSA00001.xml")
+    assert parsed == {
+        "title_id": "PPSA00001",
+        "patches": [{"name": "Faster", "version": "01.000.000"}],
+    }, parsed
+    expect_fail(pst.parse_game_patch, game_patch_xml(), "patches.xml")
+    expect_fail(pst.parse_game_patch, game_patch_xml(), "PPSA00002.xml")
+    expect_fail(pst.parse_game_patch, b"<Patch><TitleID>", "PPSA00001.xml")
+    expect_fail(pst.parse_game_patch, b"<Cheats/>", "PPSA00001.xml")
+    expect_fail(pst.parse_game_patch, game_patch_xml(metadata=""), "PPSA00001.xml")
+    expect_fail(
+        pst.parse_game_patch,
+        game_patch_xml(
+            metadata='<Metadata Name="Faster"><PatchList>'
+            '<Line Type="bytes" Address="0x1" Value="90" /></PatchList></Metadata>'
+        ),
+        "PPSA00001.xml",
+    )
+    expect_fail(
+        pst.parse_game_patch,
+        game_patch_xml(
+            metadata='<Metadata Name="Faster" AppVer="01.000.000">'
+            "<PatchList></PatchList></Metadata>"
+        ),
+        "PPSA00001.xml",
+    )
+    expect_fail(
+        pst.parse_game_patch,
+        game_patch_xml(
+            metadata='<Metadata Name="Faster" AppVer="01.000.000"><PatchList>'
+            '<Line Type="bytes" Value="90" /></PatchList></Metadata>'
+        ),
+        "PPSA00001.xml",
+    )
+
+    release = {
+        "tag_name": "v2",
+        "prerelease": False,
+        "assets": [{"name": "tool.elf"}, {"name": "PPSA00001.xml"}],
+    }
+    assert [asset["name"] for asset in pst.game_patch_assets(release)] == [
+        "PPSA00001.xml"
+    ]
+    expect_fail(
+        pst.game_patch_assets, {"tag_name": "v1", "assets": [release["assets"][0]]}
+    )
+
+    saved = (
+        pst.ftp,
+        pst.github_latest,
+        pst.verified_download,
+        pst.GAME_PATCH_REPOS,
+        os.environ.get("PST_STATE"),
+    )
+    downloads = {"PPSA00001.xml": game_patch_xml()}
+    pst.github_latest = lambda repo: release
+    pst.verified_download = lambda asset: downloads[asset["name"]]
+    pst.GAME_PATCH_REPOS = ("someone/patches",)
+
+    def run(console, repos=(), send=True, loader=None):
+        args = pst.argparse.Namespace(repos=list(repos), send=send, loader=loader)
+        pst.ftp = lambda address=None: console
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            pst.cmd_game_patches(args)
+        return output.getvalue()
+
+    with tempfile.TemporaryDirectory() as state:
+        os.environ["PST_STATE"] = state
+        console = FakeFtp()
+        console.dirs.add("/data/OnionHEN")
+        expect_fail(run, console, ["someone/else"])
+        listed = run(console, send=False)
+        assert "PPSA00001" in listed and "Faster" in listed, listed
+        assert not console.files
+
+        target = "/data/OnionHEN/cheats/PPSA00001.xml"
+        run(console)
+        assert console.files == {target: game_patch_xml()}, console.files
+        assert "already current" in run(console)
+        assert not os.path.exists(os.path.join(state, "game-patches"))
+
+        downloads["PPSA00001.xml"] = game_patch_xml(
+            metadata='<Metadata Name="Slower" AppVer="01.000.000"><PatchList>'
+            '<Line Type="bytes" Address="0x2" Value="90" /></PatchList></Metadata>'
+        )
+        run(console)
+        assert console.files == {target: downloads["PPSA00001.xml"]}, console.files
+        backups = os.path.join(state, "game-patches", "backups", "onionhen")
+        kept = os.listdir(backups)
+        assert len(kept) == 1 and kept[0].startswith("PPSA00001-"), kept
+        with open(os.path.join(backups, kept[0]), "rb") as backup:
+            assert backup.read() == game_patch_xml()
+
+        both = FakeFtp()
+        both.dirs |= {"/data/OnionHEN", "/data/user/patches"}
+        expect_fail(run, both)
+        run(both, loader="ps-patch-system")
+        assert list(both.files) == ["/data/user/patches/xml_prospero/PPSA00001.xml"]
+        expect_fail(run, FakeFtp())
+        expect_fail(run, FakeFtp(), (), True, "onionhen")
+        expect_fail(run, console, (), False, "onionhen")
+
+        pst.GAME_PATCH_REPOS = ("someone/patches", "other/patches")
+        expect_fail(run, FakeFtp(), (), False)
+
+    (
+        pst.ftp,
+        pst.github_latest,
+        pst.verified_download,
+        pst.GAME_PATCH_REPOS,
+        restored_state,
+    ) = saved
+    if restored_state is None:
+        os.environ.pop("PST_STATE", None)
+    else:
+        os.environ["PST_STATE"] = restored_state
 
 
 def check_uploads():

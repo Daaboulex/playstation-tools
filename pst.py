@@ -76,6 +76,11 @@ FPKG_SKIP |= {
     for index in range(31)
 }
 HOMEBREW = "/data/homebrew"
+GAME_PATCH_REPOS = ("ZiZc3/VI-Patch",)
+GAME_PATCH_LOADERS = {
+    "onionhen": ("/data/OnionHEN", "/data/OnionHEN/cheats"),
+    "ps-patch-system": ("/data/user/patches", "/data/user/patches/xml_prospero"),
+}
 Y2JB_REPO = "notmaj0r/Y2JB"
 Y2JB_ASSET = "download0-pldmgr.zip"
 Y2JB_TITLE = "PPSA01650"
@@ -225,6 +230,16 @@ def ftp_absent(error):
 def ftp_exists(connection, remote):
     try:
         connection.size(remote)
+    except ftplib.error_perm as error:
+        if not ftp_absent(error):
+            raise
+        return False
+    return True
+
+
+def ftp_dir_exists(connection, path):
+    try:
+        connection.cwd(path)
     except ftplib.error_perm as error:
         if not ftp_absent(error):
             raise
@@ -673,6 +688,126 @@ def cmd_snapshot(args):
         json.dump(report, output, indent=2, sort_keys=True)
         output.write("\n")
     print("wrote " + path)
+
+
+def game_patch_assets(release):
+    assets = [
+        asset for asset in release["assets"] if asset["name"].lower().endswith(".xml")
+    ]
+    if not assets:
+        names = ", ".join(asset["name"] for asset in release["assets"]) or "no files"
+        raise Fail(
+            f"release {release['tag_name']} has no .xml patch file, only: {names}"
+        )
+    return assets
+
+
+def parse_game_patch(data, filename):
+    title_id = posixpath.splitext(filename)[0]
+    if not re.fullmatch(r"[A-Z]{4}\d{5}", title_id):
+        raise Fail(f"{filename} is not named <TITLEID>.xml")
+    try:
+        root = ElementTree.fromstring(data)
+    except ElementTree.ParseError as error:
+        raise Fail(f"{filename} is not well-formed XML: {error}") from None
+    if root.tag != "Patch":
+        raise Fail(f"{filename} has a <{root.tag}> root, not <Patch>")
+    ids = [(element.text or "").strip() for element in root.findall("TitleID/ID")]
+    if title_id not in ids:
+        raise Fail(
+            f"{filename} names title IDs {', '.join(ids) or 'none'}, not {title_id}"
+        )
+    patches = []
+    for metadata in root.findall("Metadata"):
+        name = (metadata.get("Name") or "").strip()
+        version = (metadata.get("AppVer") or "").strip()
+        if not name or not version:
+            raise Fail(f"{filename} has a patch without a Name or an AppVer")
+        lines = metadata.findall("PatchList/Line")
+        if not lines or not all(
+            line.get("Type") and line.get("Address") for line in lines
+        ):
+            raise Fail(
+                f"{filename}: patch {name!r} has no lines or a line without Type and Address"
+            )
+        patches.append({"name": name, "version": version})
+    if not patches:
+        raise Fail(f"{filename} holds no patches")
+    return {"title_id": title_id, "patches": patches}
+
+
+def game_patch_loader(connection, wanted):
+    present = [
+        name
+        for name, (home, _) in GAME_PATCH_LOADERS.items()
+        if ftp_dir_exists(connection, home)
+    ]
+    if wanted:
+        if wanted not in present:
+            raise Fail(
+                f"{wanted} is not on the console: {GAME_PATCH_LOADERS[wanted][0]} is missing"
+            )
+        return wanted
+    if not present:
+        homes = " or ".join(home for home, _ in GAME_PATCH_LOADERS.values())
+        raise Fail(f"no patch loader on the console: no {homes}")
+    if len(present) > 1:
+        raise Fail(
+            f"found {' and '.join(present)} on the console; name one with --loader"
+        )
+    return present[0]
+
+
+def send_game_patch(loader, title_id, data):
+    remote = f"{GAME_PATCH_LOADERS[loader][1]}/{title_id}.xml"
+    old = ftp_read(remote) if ftp_size(remote) is not None else None
+    if old == data:
+        return remote, "already current"
+    outcome = "new"
+    if old is not None:
+        backup = state_dir(
+            "game-patches", "backups", loader, f"{title_id}-{stamp()}.xml"
+        )
+        os.makedirs(os.path.dirname(backup), exist_ok=True)
+        with open(backup, "xb") as output:
+            output.write(old)
+        outcome = "replaced; the old file is in " + backup
+    ftp_replace(remote, data)
+    return remote, outcome
+
+
+def cmd_game_patches(args):
+    if args.loader and not args.send:
+        raise Fail("--loader goes with --send")
+    repos = args.repos or list(GAME_PATCH_REPOS)
+    unwatched = [repo for repo in repos if repo not in GAME_PATCH_REPOS]
+    if unwatched:
+        raise Fail(
+            f"not on the watch list: {', '.join(unwatched)}; a repository joins GAME_PATCH_REPOS in pst.py by a reviewed commit"
+        )
+    found = {}
+    for repo in repos:
+        release = github_latest(repo)
+        for asset in game_patch_assets(release):
+            data = verified_download(asset)
+            patch = parse_game_patch(data, asset["name"])
+            title_id = patch["title_id"]
+            if title_id in found:
+                raise Fail(f"{found[title_id][0]} and {repo} both patch {title_id}")
+            found[title_id] = (repo, data)
+            versions = ", ".join(sorted({item["version"] for item in patch["patches"]}))
+            print(
+                f"{repo} {release['tag_name']}{(' (pre-release)' if release['prerelease'] else '')}: {asset['name']}, sha256 verified, game version {versions}"
+            )
+            for item in patch["patches"]:
+                print("  " + item["name"])
+    if not args.send:
+        return
+    with ftp() as connection:
+        loader = game_patch_loader(connection, args.loader)
+    for title_id, (_repo, data) in found.items():
+        remote, outcome = send_game_patch(loader, title_id, data)
+        print(f"{remote}: {outcome}")
 
 
 def cmd_dumper(_args):
@@ -2962,6 +3097,12 @@ def main(argv):
         "payload-update", help="install a developer's latest release"
     )
     update.add_argument("name")
+    patches = commands.add_parser(
+        "game-patches", help="patch XML files from the watched repositories"
+    )
+    patches.add_argument("repos", nargs="*", metavar="owner/repo")
+    patches.add_argument("--send", action="store_true")
+    patches.add_argument("--loader", choices=sorted(GAME_PATCH_LOADERS))
     y2jb = commands.add_parser(
         "y2jb", help="install notmaj0r's Y2JB, put a chosen icon on its tile, rename it"
     )

@@ -96,10 +96,10 @@ repo with the next release.
 
 | Class | Commands |
 |---|---|
-| Offline | prep, casecheck, fpkg without --send, save-inspect, save-convert, save-checksum, itt-merge |
+| Offline | prep, casecheck, fpkg without --send, game-patches without --send, save-inspect, save-convert, save-checksum, itt-merge |
 | Reads a console | status, payloads, snapshot, save-list, save-pull |
 | Starts a payload | dumper, temps (shsrv), save-list, save-pull, save-push (Garlic), y2jb --pkg (the Web File Manager) |
-| Writes a console | payload-update, y2jb, avatar, avatar-pack, send, fself, save-push, fpkg --send |
+| Writes a console | payload-update, game-patches --send, y2jb, avatar, avatar-pack, send, fself, save-push, fpkg --send |
 | Deletes local data | fpkg --remove-dump |
 
 Run a command that writes a console only when that exact run was asked for;
@@ -130,7 +130,7 @@ under `state_dir()`.
 ### Where things live
 
 - [`pst.py`](pst.py), in sections: environment and state, transport, console services, GitHub
-  releases, status and payloads, game folders, PS4 fPKG, Y2JB, avatars, console saves, save
+  releases, status and payloads, game patches, game folders, PS4 fPKG, Y2JB, avatars, console saves, save
   formats, CLI.
 - [`check.py`](check.py) and [`fixtures/`](fixtures/) (synthetic or scrubbed files only);
   [`fixtures/playgo-trigger.nix`](fixtures/playgo-trigger.nix) is the pkgtool patch's heal test.

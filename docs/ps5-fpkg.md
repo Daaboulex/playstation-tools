@@ -26,6 +26,8 @@ v1.11, lists fPKG support up to 11.40 and a fix for 11.60 ([kstuff-lite releases
 2. kstuff, one variant only.
 3. ShadowMountPlus.
 4. Everything else (FTP, DNS, the clock).
+5. OnionHEN, last, after a delay of about 5 s, with its bundled kstuff off
+   ([game-patches.md](game-patches.md)).
 
 The ps5upload FAQ gives this order. ShadowMountPlus's README shows an autoload that starts
 ShadowMountPlus first and kstuff after a 3000 ms delay. kstuff's own game automount stays off

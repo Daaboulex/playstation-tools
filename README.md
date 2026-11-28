@@ -74,6 +74,7 @@ storage. The other commands, by what they are for:
 | The console's state and its payloads | `status`, `payloads`, `payload-update`, `snapshot`, `temps` |
 | A dumped game as a folder on the PS5 | `prep`, `casecheck`, `send`, `dumper`, `fself` |
 | PS4 fake packages from your dumps | `fpkg` |
+| PS5 game patches from watched repositories | `game-patches` |
 | Save backup, editing and conversion | `save-list`, `save-pull`, `save-push`, `save-inspect`, `save-convert`, `save-checksum`, `itt-merge` |
 | Y2JB setup | `y2jb` |
 | Profile avatars | `avatar`, `avatar-pack` |
@@ -134,6 +135,8 @@ Y2JB and avatars say how to put a backup back.
 - [docs/fpkg.md](docs/fpkg.md): PS4 fake packages and the pkgtool patch
 - [docs/ps5-fpkg.md](docs/ps5-fpkg.md): PS5 fake packages: the pieces, load order, what a build
   changes, backports
+- [docs/game-patches.md](docs/game-patches.md): PS5 game patches: the watch list, the loaders,
+  OnionHEN beside kstuff
 - [docs/saves.md](docs/saves.md): save commands and per-game formats
 - [docs/igb-v12.md](docs/igb-v12.md): the Alchemy IGB version 12 layout
 - [docs/y2jb.md](docs/y2jb.md): Y2JB, its icon and renaming an app
