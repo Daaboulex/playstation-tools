@@ -19,6 +19,8 @@ each project's own page on 2026-11-28.
 | Reads PS5 patch files from | `/data/user/patches/xml_prospero/` | `/data/OnionHEN/cheats/<TITLEID>.xml` or `<TITLEID>_<VERSION>.xml` |
 | Reads PS-Game-Patch XML | Yes | Since [PR #127][onion127], merged after v0.9.0; the nightly build has it |
 | Forces 120 Hz output | Yes, a setting | Not in its README |
+| Applies a patch | When the game starts | Into the running game, from the cheats menu opened in the game; a cheats list opened with no game attached only browses |
+| Limits | | A `bytes` line of at most 255 bytes and a Note of at most 255 characters; a patch over either is skipped whole |
 
 One loader per game: both apply the same file.
 
@@ -29,6 +31,10 @@ One loader per game: both apply the same file.
   one, not both.
 - The 60 FPS and 40 FPS patches need a 120 Hz screen and 120 Hz forced on in PS Patch System.
 - The repository carries no licence.
+- In OnionHEN, v1.5's Weather fix (a 306-character Note), No clothing and Mandy replaces Lucia
+  (lines of 893 and 1127 bytes) are skipped (its log, 2026-11-28).
+- Skip intro logos acts when the game starts. VI-Patch's payload, applied to a running game,
+  also rewrites the frame time the game computed at 30 FPS; the XML has no such line.
 
 ## OnionHEN beside kstuff-fpkg
 
