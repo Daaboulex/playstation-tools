@@ -224,16 +224,21 @@ Nothing else is built. What each missing step would be:
    A CachyOS kernel for the PS5 would be the LTO build at `x86-64-v3`, never `native` or
    `zen4`: the PS5's Zen 2 has AVX2 and no AVX-512. It needs a patch that applies to its
    source: upstream's 7.3 tag or a rebase of the 15 hunks.
+
 2. **Other firmware**: `ps5_vcn.bin` is built in; the rest would be `hardware.firmware` with
    linux-firmware, and anything a built-in driver requests at probe goes in the initramfs,
    because a built-in driver probes before the root filesystem is mounted.
+
 3. **Boot files**: the FAT32 partition mounted at `/boot/efi`, and `boot.loader.external` with
    an `installHook` that copies the generation's kernel as `bzImage`, its initrd as `initrd.img`
    and a `cmdline.txt` ending in `init=<toplevel>/init` onto it. Then `nixos-rebuild switch`
    updates the next boot, and a kexec warm reboot starts it without the exploit.
+
 4. **Root**: ext4 by label, on the USB drive or the M.2.
+
 5. **Services**: fan and boost as NixOS services built from `ps5-linux-tools`, the IW620 Wi-Fi
    driver as an out-of-tree module, DualSense through internal Bluetooth or a dongle.
+
 6. **The Steam console session**: the project's CachyOS image (source,
    `distros/cachyos/`) autologins a `steam` user on tty1 and runs `gamescope --backend drm -e
    --prefer-output DP-1 --sdr-gamut-wideness 0 -- steam -gamepadui`, with a switch to Plasma and
@@ -242,6 +247,7 @@ Nothing else is built. What each missing step would be:
    gfx1013 report found) with autologin. BC-250 owners, on the same GPU family, use
    `RADV_DEBUG=nohiz` and report panics on kernels 6.15.0 to 6.15.6 and 6.17.8 to 6.17.10
    (report, one community guide).
+
 7. **Deploy**: `nixos-rebuild switch --target-host` from another machine; the console
    builds nothing.
 

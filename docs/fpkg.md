@@ -41,8 +41,10 @@ step succeeded.
    first and its library refuses ELFs without that data, and `make_fself_rust` (MIT) stops on a
    section-header offset past the end of the file and, after a fix for a missing 16-byte
    alignment, still differed on 25 of 2000 fuzzed ELFs.
+
 2. A GP4 project lists the dump with the files ItemzFlow's own GP4 leaves out skipped
    (`sce_sys/about`, the package metadata pkgtool regenerates, the `.dds` images).
+
 3. LibOrbisPkg's `pkgtool pkg_build` writes the package and `pkg_validate` checks it. The work
    folder beside it is removed on success and kept on failure.
 
