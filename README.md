@@ -75,6 +75,7 @@ storage. The other commands, by what they are for:
 | A dumped game as a folder on the PS5 | `prep`, `casecheck`, `send`, `dumper`, `fself` |
 | PS4 fake packages from your dumps | `fpkg` |
 | PS5 game patches from watched repositories | `game-patches` |
+| Files in a Playden game's folder | `playden-files` |
 | Save backup, editing and conversion | `save-list`, `save-pull`, `save-push`, `save-inspect`, `save-convert`, `save-checksum`, `itt-merge` |
 | Y2JB setup | `y2jb` |
 | Profile avatars | `avatar`, `avatar-pack` |

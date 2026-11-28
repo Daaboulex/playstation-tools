@@ -11,6 +11,7 @@ console, starting a payload, writing a console, deleting local data.
 | `pst payload-update <name> [--replace]` | Installs the developer's newest release after checking GitHub's sha256; Payload Manager updates its own repository's payloads. `--replace` swaps such a payload for the developer's newest release: installs it, moves its autoload entry to the new slot, then deletes the repository copy |
 | `pst payload-remove <slot>` | Deletes a payload from Payload Manager; refuses one in the autoload list |
 | `pst game-patches [owner/repo...] [--send [--loader L]]` | Lists the patches in the newest release XML of each watched repository after checking GitHub's sha256; `--send` uploads each into the patch loader's folder on the PS5, staged, keeping a replaced file in `$PST_STATE/game-patches/backups/`; see [game-patches.md](game-patches.md) |
+| `pst playden-files <app id> <file>... [--dir D]` | Copies files into the folder of a Playden game, found from Playden's install record by its Steam app ID, or into `D` inside it; refuses while a game or app runs and when the folder holds the same name in other capitals; uploads under a temporary name and keeps a replaced file in `$PST_STATE/playden/<app id>/backups/` |
 | `pst snapshot [--dir D]` | Records console state and developer versions to `$PST_STATE/inventory/<date>.json`, or to `D/<date>.json` |
 | `pst dumper` | Starts the App Dumper |
 | `pst temps [--watch N] [--count N] [--stop]` | SoC and CPU temperature and CPU clock from shsrv's banner; `--stop` ends shsrv |

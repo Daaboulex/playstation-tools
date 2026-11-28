@@ -657,6 +657,7 @@ def main():
     check_payload_manager()
     check_game_patches()
     check_payload_replace()
+    check_playden_files()
     print("check: ok")
     return 0
 
@@ -848,6 +849,98 @@ def check_payload_replace():
         pst.github_latest,
         pst.verified_download,
     ) = saved
+
+
+def check_playden_files():
+    installs = {
+        "schema_version": 1,
+        "installs": [
+            {
+                "app_id": 221680,
+                "install_path": "/data/playden-games/221680",
+                "state": "ready",
+            },
+            {
+                "app_id": 105600,
+                "install_path": "/data/playden-games/105600",
+                "state": "preparing",
+            },
+        ],
+    }
+    assert pst.playden_install(installs, 221680) == "/data/playden-games/221680"
+    expect_fail(pst.playden_install, installs, 105600)
+    expect_fail(pst.playden_install, installs, 1)
+    expect_fail(
+        pst.playden_install,
+        {"installs": [{"app_id": 2, "install_path": "games/2", "state": "ready"}]},
+        2,
+    )
+    expect_fail(
+        pst.playden_install,
+        {
+            "a": [{"app_id": 3, "install_path": "/x/3", "state": "ready"}],
+            "b": {"app_id": 3, "install_path": "/y/3", "state": "ready"},
+        },
+        3,
+    )
+
+    saved = pst.ftp, pst.game_running, os.environ.get("PST_STATE")
+    with tempfile.TemporaryDirectory() as work:
+        os.environ["PST_STATE"] = os.path.join(work, "state")
+        ini = os.path.join(work, "Rocksmith.ini")
+        dll = os.path.join(work, "xinput1_3.dll")
+        with open(ini, "w") as out:
+            out.write("[Renderer.Win32]\nScreenWidth=3840\n")
+        with open(dll, "wb") as out:
+            out.write(b"MZ" + bytes(62))
+        console = FakeFtp()
+        console.files[pst.PLAYDEN_INSTALLS] = json.dumps(installs).encode()
+        pst.ftp = lambda address=None: console
+        pst.game_running = lambda: False
+
+        def run(paths, app_id=221680, folder=None):
+            args = pst.argparse.Namespace(app_id=app_id, paths=paths, dir=folder)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                pst.cmd_playden_files(args)
+            return output.getvalue()
+
+        run([ini, dll])
+        assert console.files["/data/playden-games/221680/Rocksmith.ini"].startswith(
+            b"[Renderer"
+        )
+        assert console.files["/data/playden-games/221680/xinput1_3.dll"][:2] == b"MZ"
+        assert not [name for name in console.files if name.endswith(".pst-new")]
+        assert "already current" in run([ini])
+        with open(ini, "a") as out:
+            out.write("ScreenHeight=2160\n")
+        assert "replaced" in run([ini])
+        backups = os.path.join(work, "state", "playden", "221680", "backups")
+        kept = [
+            os.path.join(root, name)
+            for root, _, names in os.walk(backups)
+            for name in names
+        ]
+        assert len(kept) == 1 and kept[0].endswith("Rocksmith.ini"), kept
+        run([dll], folder="base/mods")
+        assert "/data/playden-games/221680/base/mods/xinput1_3.dll" in console.files
+
+        expect_fail(run, [ini], 105600)
+        expect_fail(run, [work])
+        expect_fail(run, [ini], 221680, "../outside")
+        expect_fail(run, [ini, ini])
+        lower = os.path.join(work, "rocksmith.ini")
+        with open(lower, "w") as out:
+            out.write("x\n")
+        expect_fail(run, [lower])
+        pst.game_running = lambda: True
+        expect_fail(run, [dll])
+
+    pst.ftp, pst.game_running, restored_state = saved
+    if restored_state is None:
+        os.environ.pop("PST_STATE", None)
+    else:
+        os.environ["PST_STATE"] = restored_state
 
 
 def game_patch_xml(title_id="PPSA00001", metadata=None):

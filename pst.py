@@ -76,6 +76,7 @@ FPKG_SKIP |= {
     for index in range(31)
 }
 HOMEBREW = "/data/homebrew"
+PLAYDEN_INSTALLS = "/data/playden/runtime-state/installs.json"
 GAME_PATCH_REPOS = ("ZiZc3/VI-Patch",)
 GAME_PATCH_LOADERS = {
     "onionhen": ("/data/OnionHEN", "/data/OnionHEN/cheats"),
@@ -872,6 +873,107 @@ def cmd_game_patches(args):
         loader = game_patch_loader(connection, args.loader)
     for title_id, (_repo, data) in found.items():
         remote, outcome = send_game_patch(loader, title_id, data)
+        print(f"{remote}: {outcome}")
+
+
+def playden_install(installs, app_id):
+    records = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            if "app_id" in node and "install_path" in node:
+                records.append(node)
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(installs)
+    matches = [record for record in records if record.get("app_id") == app_id]
+    if len(matches) != 1:
+        raise Fail(
+            f"expected one Playden install of app {app_id:d}, found {len(matches):d}"
+        )
+    record = matches[0]
+    if record.get("state") != "ready":
+        raise Fail(
+            f"Playden's install of app {app_id:d} is {record.get('state')!r}, not ready"
+        )
+    path = record["install_path"]
+    if (
+        not isinstance(path, str)
+        or not path.startswith("/")
+        or posixpath.normpath(path) != path
+        or path.count("/") < 2
+    ):
+        raise Fail(f"Playden's install path {path!r} is not an absolute folder")
+    return path
+
+
+def playden_folder(root, folder):
+    if not folder:
+        return root
+    if (
+        folder.startswith("/")
+        or posixpath.normpath(folder) != folder
+        or folder == ".."
+        or folder.startswith("../")
+    ):
+        raise Fail(f"--dir {folder!r} is not a folder inside the game")
+    return posixpath.join(root, folder)
+
+
+def ftp_names(path):
+    with ftp() as connection:
+        try:
+            return [posixpath.basename(name) for name in connection.nlst(path)]
+        except ftplib.error_perm as error:
+            if not ftp_absent(error):
+                raise
+            return []
+
+
+def cmd_playden_files(args):
+    sources = []
+    for path in args.paths:
+        if not os.path.isfile(path):
+            raise Fail(f"{path} is not a file")
+        sources.append((path, os.path.basename(path)))
+    names = [name.lower() for _, name in sources]
+    if len(set(names)) != len(names):
+        raise Fail("two of the files share a name")
+    if game_running():
+        raise Fail("a game or app is running on the PS5; close it first")
+    root = playden_install(json.loads(ftp_read(PLAYDEN_INSTALLS)), args.app_id)
+    target = playden_folder(root, args.dir)
+    present = ftp_names(target)
+    for _path, name in sources:
+        clash = [
+            other
+            for other in present
+            if other.lower() == name.lower() and other != name
+        ]
+        if clash:
+            raise Fail(
+                f"{target} has {clash[0]}, which Windows reads as {name}; name the file {clash[0]}"
+            )
+    for path, name in sources:
+        with open(path, "rb") as source:
+            data = source.read()
+        remote = posixpath.join(target, name)
+        old = ftp_read(remote) if name in present else None
+        if old == data:
+            print(f"{remote}: already current")
+            continue
+        outcome = "new"
+        if old is not None:
+            backup = state_dir("playden", str(args.app_id), "backups", stamp(), name)
+            os.makedirs(os.path.dirname(backup), exist_ok=True)
+            with open(backup, "xb") as output:
+                output.write(old)
+            outcome = "replaced; the old file is in " + backup
+        ftp_replace(remote, data)
         print(f"{remote}: {outcome}")
 
 
@@ -3167,6 +3269,12 @@ def main(argv):
         "payload-remove", help="delete a payload that is not in the autoload list"
     )
     remove.add_argument("slot")
+    playden = commands.add_parser(
+        "playden-files", help="copy files into a Playden game's folder"
+    )
+    playden.add_argument("app_id", type=int)
+    playden.add_argument("paths", nargs="+", metavar="file")
+    playden.add_argument("--dir")
     patches = commands.add_parser(
         "game-patches", help="patch XML files from the watched repositories"
     )
