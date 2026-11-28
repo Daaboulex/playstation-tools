@@ -99,7 +99,7 @@ repo with the next release.
 | Offline | prep, casecheck, fpkg without --send, game-patches without --send, save-inspect, save-convert, save-checksum, itt-merge |
 | Reads a console | status, payloads, snapshot, save-list, save-pull |
 | Starts a payload | dumper, temps (shsrv), save-list, save-pull, save-push (Garlic), y2jb --pkg (the Web File Manager) |
-| Writes a console | payload-update, game-patches --send, y2jb, avatar, avatar-pack, send, fself, save-push, fpkg --send |
+| Writes a console | payload-update, payload-remove, game-patches --send, y2jb, avatar, avatar-pack, send, fself, save-push, fpkg --send |
 | Deletes local data | fpkg --remove-dump |
 
 Run a command that writes a console only when that exact run was asked for;

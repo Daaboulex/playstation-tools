@@ -617,13 +617,52 @@ def cmd_payloads(_args):
         )
 
 
-def repository_holds(items, name):
+def repository_slots(items, name):
     wanted = name.lower()
-    return any(
-        item.get("kind") == "repo"
-        and wanted in (payload_key(item).lower(), (item.get("name") or "").lower())
+    return [
+        item["slot"]
         for item in items
+        if item.get("kind") == "repo"
+        and wanted in (payload_key(item).lower(), (item.get("name") or "").lower())
+    ]
+
+
+def autoload_entries(config):
+    return [entry for entry in config.get("AUTOLOAD_LIST", "").split(",") if entry]
+
+
+def autoload_swap(entries, old, new):
+    if new in entries:
+        raise Fail(f"{new} is already in the autoload list")
+    return [new if entry == old else entry for entry in entries]
+
+
+def pm_set_autoload(entries):
+    value = ",".join(entries)
+    pm_post(
+        "/set_config",
+        data=json.dumps({"AUTOLOAD_LIST": value}).encode(),
+        headers={"Content-Type": "application/json"},
     )
+    if pm("/get_config").get("AUTOLOAD_LIST", "") != value:
+        raise Fail("Payload Manager did not keep the new autoload list")
+
+
+def pm_delete(slot):
+    pm_post("/manage:delete?" + urllib.parse.urlencode({"slot": slot}))
+    if any(item["slot"] == slot for item in pm_items()):
+        raise Fail(f"Payload Manager still lists {slot} after the delete")
+
+
+def local_slot(items, filename):
+    slots = [
+        item["slot"]
+        for item in items
+        if item.get("kind") == "local" and item.get("filename") == filename
+    ]
+    if len(slots) != 1:
+        raise Fail(f"expected one local slot holding {filename}, found {len(slots):d}")
+    return slots[0]
 
 
 def upload_mode(check):
@@ -636,9 +675,14 @@ def upload_mode(check):
 
 
 def cmd_payload_update(args):
-    if repository_holds(pm_items(), args.name):
+    held = repository_slots(pm_items(), args.name)
+    if held and not args.replace:
         raise Fail(
-            f"{args.name} comes from Payload Manager's repository; update it in Payload Manager"
+            f"{args.name} comes from Payload Manager's repository; update it in Payload Manager, or swap it for the developer's newest release with --replace"
+        )
+    if args.replace and len(held) != 1:
+        raise Fail(
+            f"--replace needs one {args.name} from Payload Manager's repository, found {len(held):d}"
         )
     entry = mirror_entries().get(args.name)
     if not entry:
@@ -665,6 +709,27 @@ def cmd_payload_update(args):
     print(
         f"installed {filename} ({repo}, sha256 verified, {mode}){(' pre-release' if release['prerelease'] else '')}"
     )
+    if not held:
+        return
+    slot = local_slot(pm_items(), filename)
+    entries = autoload_entries(pm("/get_config"))
+    if held[0] in entries:
+        pm_set_autoload(autoload_swap(entries, held[0], slot))
+        print(f"autoload: {held[0]} is now {slot}")
+    pm_delete(held[0])
+    print("removed " + held[0])
+
+
+def cmd_payload_remove(args):
+    slots = [item["slot"] for item in pm_items()]
+    if args.slot not in slots:
+        raise Fail(f"no payload in slot {args.slot}; the slots: {', '.join(slots)}")
+    if args.slot in autoload_entries(pm("/get_config")):
+        raise Fail(
+            f"{args.slot} is in the autoload list; take it out in Payload Manager first"
+        )
+    pm_delete(args.slot)
+    print("removed " + args.slot)
 
 
 def cmd_snapshot(args):
@@ -3097,6 +3162,11 @@ def main(argv):
         "payload-update", help="install a developer's latest release"
     )
     update.add_argument("name")
+    update.add_argument("--replace", action="store_true")
+    remove = commands.add_parser(
+        "payload-remove", help="delete a payload that is not in the autoload list"
+    )
+    remove.add_argument("slot")
     patches = commands.add_parser(
         "game-patches", help="patch XML files from the watched repositories"
     )

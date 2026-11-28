@@ -71,7 +71,7 @@ storage. The other commands, by what they are for:
 
 | For | Commands |
 |---|---|
-| The console's state and its payloads | `status`, `payloads`, `payload-update`, `snapshot`, `temps` |
+| The console's state and its payloads | `status`, `payloads`, `payload-update`, `payload-remove`, `snapshot`, `temps` |
 | A dumped game as a folder on the PS5 | `prep`, `casecheck`, `send`, `dumper`, `fself` |
 | PS4 fake packages from your dumps | `fpkg` |
 | PS5 game patches from watched repositories | `game-patches` |

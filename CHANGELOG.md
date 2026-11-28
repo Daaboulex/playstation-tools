@@ -14,3 +14,4 @@ Current version: 0.0.1. A command-line tool for jailbroken PS4 and PS5 consoles.
 - The NixOS module for Linux on the PS5.
 - `psviethoa-fpkg-builder`, PSVIETHOA FPKG Builder for PS5 fake packages, following its releases.
 - `pst game-patches`: PS5 game patch XML files from a hand-picked list of repositories.
+- `pst payload-update --replace` and `pst payload-remove`: swap a store payload for its developer's release and delete payloads.

@@ -8,7 +8,8 @@ console, starting a payload, writing a console, deleting local data.
 |---|---|
 | `pst status` | Running payloads, autoload list, installed payloads, games, storage |
 | `pst payloads` | Each installed payload against its developer's newest GitHub release |
-| `pst payload-update <name>` | Installs the developer's newest release after checking GitHub's sha256; Payload Manager updates its own repository's payloads |
+| `pst payload-update <name> [--replace]` | Installs the developer's newest release after checking GitHub's sha256; Payload Manager updates its own repository's payloads. `--replace` swaps such a payload for the developer's newest release: installs it, moves its autoload entry to the new slot, then deletes the repository copy |
+| `pst payload-remove <slot>` | Deletes a payload from Payload Manager; refuses one in the autoload list |
 | `pst game-patches [owner/repo...] [--send [--loader L]]` | Lists the patches in the newest release XML of each watched repository after checking GitHub's sha256; `--send` uploads each into the patch loader's folder on the PS5, staged, keeping a replaced file in `$PST_STATE/game-patches/backups/`; see [game-patches.md](game-patches.md) |
 | `pst snapshot [--dir D]` | Records console state and developer versions to `$PST_STATE/inventory/<date>.json`, or to `D/<date>.json` |
 | `pst dumper` | Starts the App Dumper |

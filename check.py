@@ -4,6 +4,7 @@ import io
 import json
 import os
 import posixpath
+import re
 import socket
 import sqlite3
 import struct
@@ -655,6 +656,7 @@ def main():
     check_uploads()
     check_payload_manager()
     check_game_patches()
+    check_payload_replace()
     print("check: ok")
     return 0
 
@@ -724,6 +726,128 @@ class FakeFtp:
         if path not in self.files:
             raise pst.ftplib.error_perm("550 no such file")
         callback(self.files[path])
+
+
+class FakePayloadManager:
+    def __init__(self, items, autoload):
+        self.items = [dict(item) for item in items]
+        self.config = {"AUTOLOAD_LIST": autoload}
+        self.posts = []
+
+    def get(self, path, **kwargs):
+        if path == "/list_payloads":
+            return {"items": [dict(item) for item in self.items]}
+        if path == "/get_config":
+            return dict(self.config)
+        if path.startswith("/manage:check?"):
+            return {"status": "ok", "existing": None}
+        raise AssertionError("unexpected GET " + path)
+
+    def post(self, path, data=b"", headers=None):
+        self.posts.append(path.split("?")[0])
+        query = dict(pst.urllib.parse.parse_qsl(path.partition("?")[2]))
+        if path.startswith("/manage:upload?"):
+            name = query["filename"]
+            self.items.append(
+                {
+                    "slot": "local/"
+                    + re.sub(r"_\d.*$", "", posixpath.splitext(name)[0]).lower(),
+                    "kind": "local",
+                    "filename": name,
+                }
+            )
+        elif path == "/set_config":
+            self.config.update(json.loads(data))
+        elif path.startswith("/manage:delete?"):
+            self.items = [item for item in self.items if item["slot"] != query["slot"]]
+        else:
+            raise AssertionError("unexpected POST " + path)
+        return b"OK"
+
+
+def check_payload_replace():
+    repo_item = {
+        "slot": "repo/tool@e8cce5d1",
+        "id": "tool",
+        "name": "Tool",
+        "kind": "repo",
+        "filename": "Tool_v1.0.elf",
+    }
+    local_item = {"slot": "local/old", "kind": "local", "filename": "old.elf"}
+    autoload = "local/kstuff,!5000,repo/tool@e8cce5d1"
+    entries = pst.autoload_entries({"AUTOLOAD_LIST": autoload})
+    assert entries == ["local/kstuff", "!5000", "repo/tool@e8cce5d1"], entries
+    assert pst.autoload_swap(entries, "repo/tool@e8cce5d1", "local/tool_nightly") == [
+        "local/kstuff",
+        "!5000",
+        "local/tool_nightly",
+    ]
+    expect_fail(pst.autoload_swap, entries, "repo/tool@e8cce5d1", "local/kstuff")
+
+    saved = (
+        pst.pm,
+        pst.pm_post,
+        pst.mirror_entries,
+        pst.github_latest,
+        pst.verified_download,
+    )
+    pst.mirror_entries = lambda: {
+        "Tool": {"source": "https://github.com/someone/tool/releases"}
+    }
+    pst.github_latest = lambda repo: {
+        "tag_name": "nightly",
+        "prerelease": True,
+        "assets": [{"name": "Tool.elf"}],
+    }
+    pst.verified_download = lambda asset: b"\x7fELF"
+
+    def manager(autoload_list):
+        fake = FakePayloadManager([repo_item, local_item], autoload_list)
+        pst.pm, pst.pm_post = fake.get, fake.post
+        return fake
+
+    def update(replace):
+        args = pst.argparse.Namespace(name="Tool", replace=replace)
+        with contextlib.redirect_stdout(io.StringIO()):
+            pst.cmd_payload_update(args)
+
+    def remove(slot):
+        with contextlib.redirect_stdout(io.StringIO()):
+            pst.cmd_payload_remove(pst.argparse.Namespace(slot=slot))
+
+    fake = manager(autoload)
+    expect_fail(update, False)
+    assert fake.posts == []
+    update(True)
+    assert fake.config["AUTOLOAD_LIST"] == "local/kstuff,!5000,local/tool_nightly"
+    assert [item["slot"] for item in fake.items] == ["local/old", "local/tool_nightly"]
+    assert fake.posts == ["/manage:upload", "/set_config", "/manage:delete"]
+
+    fake = manager("local/kstuff")
+    update(True)
+    assert fake.config["AUTOLOAD_LIST"] == "local/kstuff"
+    assert fake.posts == ["/manage:upload", "/manage:delete"]
+
+    fake = manager("local/kstuff,local/tool_nightly,repo/tool@e8cce5d1")
+    expect_fail(update, True)
+    assert "/manage:delete" not in fake.posts
+    assert any(item["slot"] == "repo/tool@e8cce5d1" for item in fake.items)
+
+    fake = manager("local/old")
+    expect_fail(remove, "local/old")
+    expect_fail(remove, "local/missing")
+    assert fake.posts == []
+    fake = manager("local/kstuff")
+    remove("local/old")
+    assert [item["slot"] for item in fake.items] == ["repo/tool@e8cce5d1"]
+
+    (
+        pst.pm,
+        pst.pm_post,
+        pst.mirror_entries,
+        pst.github_latest,
+        pst.verified_download,
+    ) = saved
 
 
 def game_patch_xml(title_id="PPSA00001", metadata=None):
@@ -953,8 +1077,10 @@ def check_payload_manager():
             "source": "",
         },
     ]
-    assert pst.repository_holds(items, "WebKit-Autoloader-Installer")
-    assert not pst.repository_holds(items, "shsrv")
+    assert pst.repository_slots(items, "WebKit-Autoloader-Installer") == [
+        "repo/webkit-autoloader-installer@e8cce5d1"
+    ]
+    assert pst.repository_slots(items, "shsrv") == []
     assert (
         pst.upload_mode({"status": "ok", "existing": None, "folder_exists": False})
         == "new"
