@@ -81,6 +81,11 @@ FTP_PROCESS = "ftpsrv.elf"
 STARTED_FTP = []
 PLAYDEN_INSTALLS = "/data/playden/runtime-state/installs.json"
 GAME_PATCH_REPOS = ("ZiZc3/VI-Patch",)
+WATCHED_PAYLOADS = {
+    "LPZ-Framegen": ("Lilpez/LPZ-Framegen", "lpz_framegen.elf"),
+    "ps5-mvfg-base": ("Swordpdf/ps5-mvfg", "baseps5.elf"),
+    "ps5-mvfg-pro": ("Swordpdf/ps5-mvfg", "mvfg120.elf"),
+}
 GAME_PATCH_MAX_BYTES = 1 << 20
 GAME_PATCH_LOADERS = {
     "onionhen": ("/data/OnionHEN", "/data/OnionHEN/cheats"),
@@ -583,13 +588,20 @@ def local_version(key, filename):
     return stem[len(prefix) :] if stem.lower().startswith(prefix) else ""
 
 
+def named(table, name):
+    matches = [value for key, value in table.items() if key.lower() == name.lower()]
+    return matches[0] if len(matches) == 1 else None
+
+
 def installed_payloads(items, mirror):
     result = []
     for item in items:
         key = payload_key(item)
         name = item.get("name") or key
-        source = repo_of(item.get("source")) or repo_of(
-            mirror.get(name, {}).get("source")
+        source = (
+            repo_of(item.get("source"))
+            or repo_of((named(mirror, name) or {}).get("source"))
+            or (named(WATCHED_PAYLOADS, name) or ("",))[0]
         )
         result.append(
             {
@@ -738,11 +750,19 @@ def cmd_payload_update(args):
             f"--replace needs one {args.name} from Payload Manager's repository, found {len(held):d}"
         )
     entry = mirror_entries().get(args.name)
-    if not entry:
-        raise Fail(f"unknown payload {args.name!r}; see: pst payloads")
-    repo = repo_of(entry.get("source"))
-    release = github_latest(repo)
-    asset = pick_asset(entry, release)
+    watched = WATCHED_PAYLOADS.get(args.name)
+    if entry:
+        repo = repo_of(entry.get("source"))
+        release = github_latest(repo)
+        asset = pick_asset(entry, release)
+    elif watched:
+        repo, asset_name = watched
+        release = github_latest(repo)
+        asset = release_asset(release, asset_name)
+    else:
+        raise Fail(
+            f"unknown payload {args.name!r}: not in Payload Manager's catalog or WATCHED_PAYLOADS in pst.py"
+        )
     data = verified_download(asset)
     extension = posixpath.splitext(asset["name"])[1]
     filename = f"{args.name}_{release['tag_name']}{extension}"

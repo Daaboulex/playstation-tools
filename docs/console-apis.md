@@ -29,8 +29,9 @@ Read from version 0.6.3 on 2026-11-02, and from the requests its own web page se
   - `/process_kill?pid=`
   - `/manage:upload?filename=&mode=` with the ELF as the body; `mode` is `new`, `replace` or
     `keep_both`. Payload Manager files an upload under its lowercase name, dropping a trailing
-    `_<version>` that starts with a digit: `kstuff-fpkg_1.15-dr-test3-stable.elf` goes to
-    `local/kstuff-fpkg`, `onionHEN_nightly.elf` to `local/onionhen_nightly` (seen on 2026-11-28).
+    `_<version>` that starts with a digit or `v` and a digit: `kstuff-fpkg_1.15-dr-test3-stable.elf` goes to
+    `local/kstuff-fpkg`, `kstuff-ng_v1.01.elf` to `local/kstuff-ng`, `onionHEN_nightly.elf` to
+    `local/onionhen_nightly` (seen on 2026-11-28 and 2026-12-01).
     `/manage:check` reports the slot. Local uploads stay apart from its repository's payloads
   - `/manage:delete?slot=` removes a payload, local or from the repository
   - `/set_config` with a JSON body changes only the keys it names, such as `AUTOLOAD_LIST`, a

@@ -37,6 +37,19 @@ One loader per game: both apply the same file.
 - Skip intro logos acts when the game starts. VI-Patch's payload, applied to a running game,
   also rewrites the frame time the game computed at 30 FPS; the XML has no such line.
 
+## Frame generation for GTA VI
+
+Read from each project's page on 2026-12-01. Both are payloads in `WATCHED_PAYLOADS`; run one at a
+time, since both inject into the game.
+
+| | [LPZ-Framegen][lpz] | [ps5-mvfg][mvfg] |
+|---|---|---|
+| Console | Base PS5 | PS5 Pro (`mvfg120.elf`) and base PS5 (`baseps5.elf`) |
+| Frames | 30 to 60 | 40 to 120 at 120 Hz, 30 to 60 at 60 Hz |
+| Generator | MihawkGen; Lossless Scaling's when you own it | The game's motion vectors; Lossless Scaling's in `lsfg60.elf` |
+| Next to patches | Works beside VI-Patch and PS Patch System | Applies its own game patches at start; not beside PS Patch System |
+| Tested on | PPSA38500 only | PPSA38500 only |
+
 ## OnionHEN beside kstuff-fpkg
 
 - It starts its bundled kstuff-lite 1.11 by default, which lists fPKG support up to 11.60.
@@ -53,6 +66,8 @@ One loader per game: both apply the same file.
   with its bundled kstuff off and the kstuff 1.15 test3 build loaded first.
 
 [pps]: https://github.com/illusionyy/ps-patch-system
+[lpz]: https://github.com/Lilpez/LPZ-Framegen
+[mvfg]: https://github.com/Swordpdf/ps5-mvfg
 [onion]: https://github.com/aydencharles/onionHEN
 [vi]: https://github.com/ZiZc3/VI-Patch
 [onion92]: https://github.com/aydencharles/onionHEN/issues/92

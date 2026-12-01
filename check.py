@@ -662,6 +662,7 @@ def main():
     check_payload_replace()
     check_playden_files()
     check_ftp_start()
+    check_watched_payloads()
     print("check: ok")
     return 0
 
@@ -924,6 +925,69 @@ def check_ftp_start():
         pst.port_open,
         pst.ftplib.FTP,
         pst.time.sleep,
+    ) = saved
+
+
+def check_watched_payloads():
+    saved = (
+        pst.pm,
+        pst.pm_post,
+        pst.mirror_entries,
+        pst.github_latest,
+        pst.verified_download,
+        pst.WATCHED_PAYLOADS,
+    )
+    pst.WATCHED_PAYLOADS = {"Frame-Tool": ("someone/frame-tool", "base.elf")}
+    pst.mirror_entries = lambda: {
+        "nanoDNS": {"source": "https://github.com/drakmor/nanoDNS/releases"}
+    }
+    pst.github_latest = lambda repo: {
+        "tag_name": "v1.2",
+        "prerelease": False,
+        "assets": [{"name": "pro.elf"}, {"name": "base.elf"}],
+    }
+    picked = []
+
+    def download(asset):
+        picked.append(asset["name"])
+        return b"\x7fELF"
+
+    pst.verified_download = download
+    fake = FakePayloadManager([], "local/kstuff")
+    pst.pm, pst.pm_post = fake.get, fake.post
+    with contextlib.redirect_stdout(io.StringIO()):
+        pst.cmd_payload_update(pst.argparse.Namespace(name="Frame-Tool", replace=False))
+    assert picked == ["base.elf"], picked
+    assert [item["filename"] for item in fake.items] == ["Frame-Tool_v1.2.elf"], (
+        fake.items
+    )
+    expect_fail(
+        pst.cmd_payload_update,
+        pst.argparse.Namespace(name="unknown-tool", replace=False),
+    )
+    items = [
+        {
+            "slot": "local/frame-tool",
+            "kind": "local",
+            "filename": "Frame-Tool_v1.2.elf",
+        },
+        {"slot": "local/nanodns", "kind": "local", "filename": "nanoDNS_0.4.elf"},
+    ]
+    found = {
+        item["key"]: item["source"]
+        for item in pst.installed_payloads(items, pst.mirror_entries())
+    }
+    assert found == {
+        "frame-tool": "https://github.com/someone/frame-tool",
+        "nanodns": "https://github.com/drakmor/nanoDNS",
+    }, found
+    (
+        pst.pm,
+        pst.pm_post,
+        pst.mirror_entries,
+        pst.github_latest,
+        pst.verified_download,
+        pst.WATCHED_PAYLOADS,
     ) = saved
 
 
