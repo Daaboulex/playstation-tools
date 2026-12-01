@@ -81,6 +81,7 @@ FTP_PROCESS = "ftpsrv.elf"
 STARTED_FTP = []
 PLAYDEN_INSTALLS = "/data/playden/runtime-state/installs.json"
 GAME_PATCH_REPOS = ("ZiZc3/VI-Patch",)
+PAYLOAD_UPLOAD_TIMEOUT = 900
 WATCHED_PAYLOADS = {
     "LPZ-Framegen": ("Lilpez/LPZ-Framegen", "lpz_framegen.elf"),
     "ps5-mvfg-base": ("Swordpdf/ps5-mvfg", "baseps5.elf"),
@@ -385,11 +386,12 @@ def pm(path, **kwargs):
     return http_json(f"http://{host()}:{PM_PORT:d}{path}", **kwargs)
 
 
-def pm_post(path, data=b"", headers=None):
+def pm_post(path, data=b"", headers=None, timeout=30):
     return http(
         f"http://{host()}:{PM_PORT:d}{path}",
         data=data,
         headers={**(headers or {}), "X-PLDMGR-Request": "1"},
+        timeout=timeout,
     )
 
 
@@ -776,6 +778,7 @@ def cmd_payload_update(args):
         + urllib.parse.urlencode({"filename": filename, "mode": mode}),
         data=data,
         headers={"Content-Type": "application/octet-stream"},
+        timeout=PAYLOAD_UPLOAD_TIMEOUT,
     )
     if reply.strip() != b"OK":
         raise Fail(f"upload refused: {reply!r}")

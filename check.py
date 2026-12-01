@@ -739,6 +739,7 @@ class FakePayloadManager:
         self.items = [dict(item) for item in items]
         self.config = {"AUTOLOAD_LIST": autoload}
         self.posts = []
+        self.timeouts = []
 
     def get(self, path, **kwargs):
         if path == "/list_payloads":
@@ -749,8 +750,9 @@ class FakePayloadManager:
             return {"status": "ok", "existing": None}
         raise AssertionError("unexpected GET " + path)
 
-    def post(self, path, data=b"", headers=None):
+    def post(self, path, data=b"", headers=None, timeout=30):
         self.posts.append(path.split("?")[0])
+        self.timeouts.append(timeout)
         query = dict(pst.urllib.parse.parse_qsl(path.partition("?")[2]))
         if path.startswith("/manage:upload?"):
             name = query["filename"]
@@ -873,7 +875,7 @@ def check_ftp_start():
         processes.append({"pid": 42, "name": pst.FTP_PROCESS})
         return "/data/pldmgr/payloads/repo/ftpsrv/ftpsrv.elf"
 
-    def post(path, data=b"", headers=None):
+    def post(path, data=b"", headers=None, timeout=30):
         pid = int(path.split("pid=")[1])
         killed.append(pid)
         processes[:] = [item for item in processes if item["pid"] != pid]
@@ -958,6 +960,7 @@ def check_watched_payloads():
     with contextlib.redirect_stdout(io.StringIO()):
         pst.cmd_payload_update(pst.argparse.Namespace(name="Frame-Tool", replace=False))
     assert picked == ["base.elf"], picked
+    assert fake.timeouts == [pst.PAYLOAD_UPLOAD_TIMEOUT], fake.timeouts
     assert [item["filename"] for item in fake.items] == ["Frame-Tool_v1.2.elf"], (
         fake.items
     )
