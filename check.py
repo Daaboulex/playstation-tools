@@ -658,6 +658,7 @@ def main():
     check_uploads()
     check_payload_manager()
     check_game_patches()
+    check_game_patch_zip()
     check_payload_replace()
     check_playden_files()
     check_ftp_start()
@@ -1030,6 +1031,118 @@ def game_patch_xml(title_id="PPSA00001", metadata=None):
         '<?xml version="1.0" encoding="utf-8"?>'
         f"<Patch><TitleID><ID>{title_id}</ID></TitleID>{metadata}</Patch>"
     ).encode()
+
+
+def zipped(members):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name, data in members:
+            archive.writestr(name, data)
+    return buffer.getvalue()
+
+
+def check_game_patch_zip():
+    xml = game_patch_xml()
+    assert pst.game_patch_files("PPSA00001.xml", xml) == [("PPSA00001.xml", xml)]
+    archive = zipped([("PPSA00001-XML/PPSA00001.xml", xml), ("README.txt", b"read me")])
+    assert pst.game_patch_files("PPSA00001-XML.zip", archive) == [
+        ("PPSA00001-XML/PPSA00001.xml", xml)
+    ]
+    expect_fail(
+        pst.game_patch_files, "PPSA00001-XML.zip", zipped([("README.txt", b"x")])
+    )
+    both = pst.game_patch_files(
+        "PPSA00001-XML.zip",
+        zipped([("01.000.000/PPSA00001.xml", xml), ("01.001.000/PPSA00001.xml", xml)]),
+    )
+    assert [name for name, _ in both] == [
+        "01.000.000/PPSA00001.xml",
+        "01.001.000/PPSA00001.xml",
+    ], both
+    expect_fail(pst.game_patch_files, "PPSA00001-XML.zip", b"not a zip")
+    expect_fail(
+        pst.game_patch_files,
+        "PPSA00001-XML.zip",
+        zipped([("PPSA00001.xml", b"<Patch>" + b" " * (pst.GAME_PATCH_MAX_BYTES + 1))]),
+    )
+    release = {
+        "tag_name": "v1.8",
+        "prerelease": False,
+        "assets": [{"name": "vi-patch.elf"}, {"name": "PPSA00001-XML.zip"}],
+    }
+    assert [asset["name"] for asset in pst.game_patch_assets(release)] == [
+        "PPSA00001-XML.zip"
+    ]
+    later = game_patch_xml().replace(b'AppVer="01.000.000"', b'AppVer="01.001.000"')
+    names = pst.game_patch_names(
+        [("PPSA00001.xml", pst.parse_game_patch(xml, "PPSA00001.xml"))]
+    )
+    assert names == ["PPSA00001.xml"], names
+    names = pst.game_patch_names(
+        [
+            ("a/PPSA00001.xml", pst.parse_game_patch(xml, "PPSA00001.xml")),
+            ("b/PPSA00001.xml", pst.parse_game_patch(later, "PPSA00001.xml")),
+        ]
+    )
+    assert names == ["PPSA00001_01.000.000.xml", "PPSA00001_01.001.000.xml"], names
+    expect_fail(
+        pst.game_patch_names,
+        [
+            ("a/PPSA00001.xml", pst.parse_game_patch(xml, "PPSA00001.xml")),
+            ("b/PPSA00001.xml", pst.parse_game_patch(xml, "PPSA00001.xml")),
+        ],
+    )
+
+    saved = (
+        pst.ftp,
+        pst.github_latest,
+        pst.verified_download,
+        os.environ.get("PST_STATE"),
+    )
+    pst.github_latest = lambda repo: release
+    pst.verified_download = lambda asset: zipped(
+        [("01.000.000/PPSA00001.xml", xml), ("01.001.000/PPSA00001.xml", later)]
+    )
+    with tempfile.TemporaryDirectory() as state:
+        os.environ["PST_STATE"] = state
+        for loader, folder in (
+            ("onionhen", "/data/OnionHEN"),
+            ("ps-patch-system", "/data/user/patches"),
+        ):
+            console = FakeFtp()
+            console.dirs.add(folder)
+            if loader == "onionhen":
+                console.files["/data/OnionHEN/cheats/PPSA00001.xml"] = b"old"
+                console.files["/data/OnionHEN/cheats/PPSA00002.xml"] = b"other game"
+            pst.ftp = lambda address=None, console=console: console
+            args = pst.argparse.Namespace(repos=[], send=True, loader=None)
+            if loader == "onionhen":
+                with contextlib.redirect_stdout(io.StringIO()):
+                    pst.cmd_game_patches(args)
+                assert sorted(console.files) == [
+                    "/data/OnionHEN/cheats/PPSA00001_01.000.000.xml",
+                    "/data/OnionHEN/cheats/PPSA00001_01.001.000.xml",
+                    "/data/OnionHEN/cheats/PPSA00002.xml",
+                ], sorted(console.files)
+                retired = [
+                    os.path.join(root, name)
+                    for root, _, files in os.walk(
+                        os.path.join(state, "game-patches", "backups")
+                    )
+                    for name in files
+                ]
+                assert len(retired) == 1 and "PPSA00001-" in retired[0], retired
+                with open(retired[0], "rb") as kept:
+                    assert kept.read() == b"old"
+            else:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    expect_fail(pst.cmd_game_patches, args)
+                assert not console.files
+    pst.ftp, pst.github_latest, pst.verified_download, restored = saved
+    if restored is None:
+        os.environ.pop("PST_STATE", None)
+    else:
+        os.environ["PST_STATE"] = restored
 
 
 def check_game_patches():

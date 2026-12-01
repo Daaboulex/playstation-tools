@@ -81,6 +81,7 @@ FTP_PROCESS = "ftpsrv.elf"
 STARTED_FTP = []
 PLAYDEN_INSTALLS = "/data/playden/runtime-state/installs.json"
 GAME_PATCH_REPOS = ("ZiZc3/VI-Patch",)
+GAME_PATCH_MAX_BYTES = 1 << 20
 GAME_PATCH_LOADERS = {
     "onionhen": ("/data/OnionHEN", "/data/OnionHEN/cheats"),
     "ps-patch-system": ("/data/user/patches", "/data/user/patches/xml_prospero"),
@@ -809,14 +810,59 @@ def cmd_snapshot(args):
 
 def game_patch_assets(release):
     assets = [
-        asset for asset in release["assets"] if asset["name"].lower().endswith(".xml")
+        asset
+        for asset in release["assets"]
+        if asset["name"].lower().endswith((".xml", ".zip"))
     ]
     if not assets:
         names = ", ".join(asset["name"] for asset in release["assets"]) or "no files"
         raise Fail(
-            f"release {release['tag_name']} has no .xml patch file, only: {names}"
+            f"release {release['tag_name']} has no .xml patch file or .zip of them, only: {names}"
         )
     return assets
+
+
+def game_patch_files(name, data):
+    if not name.lower().endswith(".zip"):
+        return [(name, data)]
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as error:
+        raise Fail(f"{name} is not a zip: {error}") from None
+    files = []
+    for member in archive.infolist():
+        if member.is_dir() or not member.filename.lower().endswith(".xml"):
+            continue
+        if member.file_size > GAME_PATCH_MAX_BYTES:
+            raise Fail(
+                f"{name}: {member.filename} is {member.file_size:d} bytes, more than a patch file holds"
+            )
+        files.append((member.filename, archive.read(member)))
+    if not files:
+        raise Fail(f"{name} holds no .xml patch file")
+    return sorted(files)
+
+
+def game_patch_names(parsed):
+    titles = {}
+    for _path, patch in parsed:
+        titles.setdefault(patch["title_id"], []).append(patch)
+    names = []
+    for path, patch in parsed:
+        title_id = patch["title_id"]
+        if len(titles[title_id]) == 1:
+            names.append(f"{title_id}.xml")
+            continue
+        versions = {item["version"] for item in patch["patches"]}
+        if len(versions) != 1:
+            raise Fail(
+                f"{path} patches {title_id} for {', '.join(sorted(versions))}; next to another file for {title_id} it must name one game version"
+            )
+        names.append(f"{title_id}_{versions.pop()}.xml")
+    doubled = sorted({name for name in names if names.count(name) > 1})
+    if doubled:
+        raise Fail(f"two patch files would both be {', '.join(doubled)}")
+    return names
 
 
 def parse_game_patch(data, filename):
@@ -875,15 +921,15 @@ def game_patch_loader(connection, wanted):
     return present[0]
 
 
-def send_game_patch(loader, title_id, data):
-    remote = f"{GAME_PATCH_LOADERS[loader][1]}/{title_id}.xml"
+def send_game_patch(loader, filename, data):
+    remote = f"{GAME_PATCH_LOADERS[loader][1]}/{filename}"
     old = ftp_read(remote) if ftp_size(remote) is not None else None
     if old == data:
         return remote, "already current"
     outcome = "new"
     if old is not None:
         backup = state_dir(
-            "game-patches", "backups", loader, f"{title_id}-{stamp()}.xml"
+            "game-patches", "backups", loader, f"{filename[:-4]}-{stamp()}.xml"
         )
         os.makedirs(os.path.dirname(backup), exist_ok=True)
         with open(backup, "xb") as output:
@@ -905,16 +951,24 @@ def cmd_game_patches(args):
     found = {}
     for repo in repos:
         release = github_latest(repo)
+        parsed = []
         for asset in game_patch_assets(release):
-            data = verified_download(asset)
-            patch = parse_game_patch(data, asset["name"])
-            title_id = patch["title_id"]
-            if title_id in found:
-                raise Fail(f"{found[title_id][0]} and {repo} both patch {title_id}")
-            found[title_id] = (repo, data)
+            for path, data in game_patch_files(asset["name"], verified_download(asset)):
+                patch = parse_game_patch(data, posixpath.basename(path))
+                source = (
+                    asset["name"]
+                    if path == asset["name"]
+                    else f"{path} in {asset['name']}"
+                )
+                parsed.append((path, patch, data, source))
+        names = game_patch_names([(path, patch) for path, patch, _, _ in parsed])
+        for name, (_path, patch, data, source) in zip(names, parsed, strict=True):
+            if name in found:
+                raise Fail(f"{found[name][0]} and {repo} both give {name}")
+            found[name] = (repo, data, patch["title_id"])
             versions = ", ".join(sorted({item["version"] for item in patch["patches"]}))
             print(
-                f"{repo} {release['tag_name']}{(' (pre-release)' if release['prerelease'] else '')}: {asset['name']}, sha256 verified, game version {versions}"
+                f"{repo} {release['tag_name']}{(' (pre-release)' if release['prerelease'] else '')}: {source} as {name}, sha256 verified, game version {versions}"
             )
             for item in patch["patches"]:
                 print("  " + item["name"])
@@ -922,9 +976,46 @@ def cmd_game_patches(args):
         return
     with ftp() as connection:
         loader = game_patch_loader(connection, args.loader)
-    for title_id, (_repo, data) in found.items():
-        remote, outcome = send_game_patch(loader, title_id, data)
+    versioned = [
+        name for name, (_, _, title_id) in found.items() if name != f"{title_id}.xml"
+    ]
+    if versioned and loader == "ps-patch-system":
+        raise Fail(
+            f"PS Patch System reads one <TITLEID>.xml per game; this release has one per game version: {', '.join(versioned)}"
+        )
+    for name, (_repo, data, _title_id) in found.items():
+        remote, outcome = send_game_patch(loader, name, data)
         print(f"{remote}: {outcome}")
+    folder = GAME_PATCH_LOADERS[loader][1]
+    titles = {title_id for _, _, title_id in found.values()}
+    for stale in game_patch_stale(ftp_names(folder), titles, set(found)):
+        print(f"{folder}/{stale}: {retire_game_patch(loader, stale)}")
+
+
+def game_patch_stale(present, titles, sent):
+    return sorted(
+        name
+        for name in present
+        if name not in sent
+        and any(
+            name == f"{title}.xml"
+            or (name.startswith(f"{title}_") and name.endswith(".xml"))
+            for title in titles
+        )
+    )
+
+
+def retire_game_patch(loader, filename):
+    remote = f"{GAME_PATCH_LOADERS[loader][1]}/{filename}"
+    backup = state_dir(
+        "game-patches", "backups", loader, f"{filename[:-4]}-{stamp()}.xml"
+    )
+    os.makedirs(os.path.dirname(backup), exist_ok=True)
+    with open(backup, "xb") as output:
+        output.write(ftp_read(remote))
+    with ftp() as connection:
+        connection.delete(remote)
+    return "removed, not in this release; the old file is in " + backup
 
 
 def playden_install(installs, app_id):

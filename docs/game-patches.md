@@ -26,8 +26,9 @@ One loader per game: both apply the same file.
 
 ## [VI-Patch][vi]
 
-- Patches for PPSA38500 at version 01.002.001 only.
-- Two forms: `PPSA38500.xml` for a loader, and `vi-patch.elf`, sent before every game start. Use
+- Patches for PPSA38500. Since v1.7 the release ships `PPSA38500-XML.zip` with one
+  `PPSA38500.xml` per game version, in a folder named after it (`01.002.001/`, `01.002.002/`).
+- Two forms: the XML files for a loader, and `vi-patch.elf`, sent before every game start. Use
   one, not both.
 - The 60 FPS and 40 FPS patches need a 120 Hz screen and 120 Hz forced on in PS Patch System.
 - The repository carries no licence.
