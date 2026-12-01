@@ -34,3 +34,4 @@ local/
 node_modules/
 .venv/
 venv/
+CLAUDE.local.md
