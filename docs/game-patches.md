@@ -39,14 +39,14 @@ One loader per game: both apply the same file.
 
 ## Frame generation for GTA VI
 
-Read from each project's page on 2026-12-01. Both are payloads in `WATCHED_PAYLOADS`; run one at a
-time, since both inject into the game.
+Read from each project's page on 2026-12-01 and 2026-12-05. LPZ-Framegen publishes its own Payload
+Manager catalog; ps5-mvfg is in `WATCHED_PAYLOADS`. Run one at a time, since both inject into the game.
 
 | | [LPZ-Framegen][lpz] | [ps5-mvfg][mvfg] |
 |---|---|---|
-| Console | Base PS5 | PS5 Pro (`mvfg120.elf`) and base PS5 (`baseps5.elf`) |
-| Frames | 30 to 60 | 40 to 120 at 120 Hz, 30 to 60 at 60 Hz |
-| Generator | MihawkGen; Lossless Scaling's when you own it | The game's motion vectors; Lossless Scaling's in `lsfg60.elf` |
+| Console | Base PS5 | One file for base PS5 and PS5 Pro since v0.9; `auto-mvfg120.elf` stays resident and arms every launch |
+| Frames | 30 to 60 | Chosen live in its menu: 40 to 120, 60 to 120, 30 to 60, unlocked, off |
+| Generator | MihawkGen; Lossless Scaling's when you own it | MOTION, FSR3 or LSFG; every mode needs `Lossless.dll` 3.2.2.0 at `/data/ps5-lsfg/` |
 | Next to patches | Works beside VI-Patch and PS Patch System | Applies its own game patches at start; not beside PS Patch System |
 | Tested on | PPSA38500 only | PPSA38500 only |
 

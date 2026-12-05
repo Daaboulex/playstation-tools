@@ -83,9 +83,7 @@ PLAYDEN_INSTALLS = "/data/playden/runtime-state/installs.json"
 GAME_PATCH_REPOS = ("ZiZc3/VI-Patch",)
 PAYLOAD_UPLOAD_TIMEOUT = 900
 WATCHED_PAYLOADS = {
-    "LPZ-Framegen": ("Lilpez/LPZ-Framegen", "lpz_framegen.elf"),
-    "ps5-mvfg-base": ("Swordpdf/ps5-mvfg", "baseps5.elf"),
-    "ps5-mvfg-pro": ("Swordpdf/ps5-mvfg", "mvfg120.elf"),
+    "ps5-mvfg": ("Swordpdf/ps5-mvfg", "auto-mvfg120.elf"),
 }
 GAME_PATCH_MAX_BYTES = 1 << 20
 GAME_PATCH_LOADERS = {
