@@ -49,6 +49,7 @@ Manager catalog; ps5-mvfg is in `WATCHED_PAYLOADS`. Run one at a time, since bot
 | Generator | MihawkGen; Lossless Scaling's when you own it | MOTION, FSR3 or LSFG; every mode needs `Lossless.dll` 3.2.2.0 at `/data/ps5-lsfg/` |
 | Next to patches | Works beside VI-Patch and PS Patch System | Applies its own game patches at start; not beside PS Patch System |
 | Tested on | PPSA38500 only | PPSA38500 only |
+| Needs | | ShadowMount+ running: the game loads the module from `/data`. With Kraken Mount in its place the game cannot reach `/data` and frame generation does not start (its loader log, 2026-12-05) |
 
 ## OnionHEN beside kstuff-fpkg
 
