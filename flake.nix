@@ -79,7 +79,6 @@
           python = pkgs.python3.withPackages (python: [ python.pillow ]);
         in
         {
-          pre-commit.settings.hooks.trim-trailing-whitespace.excludes = [ "\\.patch$" ];
 
           packages = {
             default = pkgs.playstation-tools;
