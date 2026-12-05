@@ -16,10 +16,10 @@ each project's own page on 2026-11-28.
 | What it is | A patch loader with a web page on port 23900 | A toolbox: overlay, fan control, payload manager, patch engine |
 | Ships as | ELF payloads only | One ELF payload |
 | Firmware its page lists | PS5 3.00 to 12.70 | 13.0 to 13.6 since v0.9.0 |
-| Reads PS5 patch files from | `/data/user/patches/xml_prospero/` | `/data/OnionHEN/cheats/<TITLEID>.xml` or `<TITLEID>_<VERSION>.xml` |
+| Reads PS5 patch files from | `/data/user/patches/xml_prospero/` | Game Patches: `/data/OnionHEN/patches/xml/<TITLEID>.xml` or `<TITLEID>_<VERSION>.xml`; Cheats also read them from `/data/OnionHEN/cheats/` |
 | Reads PS-Game-Patch XML | Yes | Since [PR #127][onion127], merged after v0.9.0; the nightly build has it |
-| Forces 120 Hz output | Yes, a setting | Not in its README |
-| Applies a patch | When the game starts | Into the running game, from the cheats menu opened in the game; a cheats list opened with no game attached only browses |
+| Forces 120 Hz output | Yes, a setting | Since v1.0.0: Game Tools has Unlock HFR / VRR and Force 120Hz, both off by default |
+| Applies a patch | When the game starts | Game Patches: when the game starts, with the toggles kept per game. Cheats: into the running game, reset at every start. It downloads no XML catalog |
 | Limits | | A `bytes` line of at most 255 bytes and a Note of at most 255 characters; a patch over either is skipped whole |
 
 One loader per game: both apply the same file.

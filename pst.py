@@ -87,7 +87,7 @@ WATCHED_PAYLOADS = {
 }
 GAME_PATCH_MAX_BYTES = 1 << 20
 GAME_PATCH_LOADERS = {
-    "onionhen": ("/data/OnionHEN", "/data/OnionHEN/cheats"),
+    "onionhen": ("/data/OnionHEN", "/data/OnionHEN/patches/xml"),
     "ps-patch-system": ("/data/user/patches", "/data/user/patches/xml_prospero"),
 }
 Y2JB_REPO = "notmaj0r/Y2JB"

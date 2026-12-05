@@ -1179,17 +1179,19 @@ def check_game_patch_zip():
             console = FakeFtp()
             console.dirs.add(folder)
             if loader == "onionhen":
-                console.files["/data/OnionHEN/cheats/PPSA00001.xml"] = b"old"
-                console.files["/data/OnionHEN/cheats/PPSA00002.xml"] = b"other game"
+                console.files["/data/OnionHEN/patches/xml/PPSA00001.xml"] = b"old"
+                console.files["/data/OnionHEN/patches/xml/PPSA00002.xml"] = (
+                    b"other game"
+                )
             pst.ftp = lambda address=None, console=console: console
             args = pst.argparse.Namespace(repos=[], send=True, loader=None)
             if loader == "onionhen":
                 with contextlib.redirect_stdout(io.StringIO()):
                     pst.cmd_game_patches(args)
                 assert sorted(console.files) == [
-                    "/data/OnionHEN/cheats/PPSA00001_01.000.000.xml",
-                    "/data/OnionHEN/cheats/PPSA00001_01.001.000.xml",
-                    "/data/OnionHEN/cheats/PPSA00002.xml",
+                    "/data/OnionHEN/patches/xml/PPSA00001_01.000.000.xml",
+                    "/data/OnionHEN/patches/xml/PPSA00001_01.001.000.xml",
+                    "/data/OnionHEN/patches/xml/PPSA00002.xml",
                 ], sorted(console.files)
                 retired = [
                     os.path.join(root, name)
@@ -1289,7 +1291,7 @@ def check_game_patches():
         assert "PPSA00001" in listed and "Faster" in listed, listed
         assert not console.files
 
-        target = "/data/OnionHEN/cheats/PPSA00001.xml"
+        target = "/data/OnionHEN/patches/xml/PPSA00001.xml"
         run(console)
         assert console.files == {target: game_patch_xml()}, console.files
         assert "already current" in run(console)
