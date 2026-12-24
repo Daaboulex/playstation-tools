@@ -133,6 +133,8 @@ under `state_dir()`.
 
 ### Where things live
 
+- Every console tool lives in this repository, packages of other people's tools included. A new
+  one never gets a repository of its own.
 - [`pst.py`](pst.py), in sections: environment and state, transport, console services, GitHub
   releases, status and payloads, game patches, game folders, PS4 fPKG, Y2JB, avatars, console saves, save
   formats, CLI.

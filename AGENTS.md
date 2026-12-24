@@ -21,3 +21,11 @@ Instructions for AI assistants. CONTRIBUTING.md applies to you as well; read it 
   no check catches.
 
 ## This project
+
+- Read [`docs/console-setup.md`](docs/console-setup.md) and [`docs/y2jb.md`](docs/y2jb.md) before
+  saying what a console can reach on the network, PSN included.
+- A homebrew feature counts as available once public test builds are announced, not only when a
+  GitHub release lands. Look at the scene's newest videos before saying something is missing.
+- When someone says a game file comes from their own copy, take that as the answer. Never guess its
+  origin from file names or dates.
+- Before installing something on a console, say in one line what will appear on it.

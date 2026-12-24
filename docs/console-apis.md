@@ -15,6 +15,7 @@ in [`pst.py`](../pst.py) (`PM_PORT`, `DUMPER_PORT`, `GARLIC_PORT`, `FILE_MANAGER
 | ShadowMountPlus | 10101 | none | the autoload list |
 | elfldr | 9021 | none | Y2JB; itsPLK's build accepts connections from the console itself only |
 | GoldHEN FTP (PS4) | 2121 | anonymous | GoldHEN |
+| GoldHEN payload loader (PS4) | 9090 | none | GoldHEN, when BinLoader is on in its settings; `pst` does not use it |
 
 ## Payload Manager, port 8084
 
@@ -82,3 +83,13 @@ temperatures and the CPU clock, which `pst temps` reads. It is a root shell with
 Full read and write access to the filesystem. `pst` stages every upload under a temporary
 name or folder, checks the size and renames it into place, so a dropped connection never
 leaves a half-written file where the console reads it.
+
+## GoldHEN payload loader on a PS4, port 9090
+
+It was seen to accept one connection and then stop listening, so never probe the port: a check
+like `port_open` uses that connection up. GoldHEN's issue [#56][goldhen56] reports the same: after
+a connection that closed without a payload, the loader hangs until it is restarted in GoldHEN's
+settings. Connect once and send the payload on that connection. To ask first whether the loader is
+ready, a GoldHEN maintainer names an HTTP `GET /status` in that issue.
+
+[goldhen56]: https://github.com/GoldHEN/GoldHEN/issues/56

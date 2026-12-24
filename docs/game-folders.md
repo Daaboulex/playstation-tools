@@ -13,6 +13,9 @@ own.
    file's size, renames the folder to `/data/homebrew/<TITLEID>`, and fake-signs it with the
    App Dumper. ShadowMountPlus registers it from there.
 
+A title ID that starts with `CUSA` is a PS4 game, one that starts with `PPSA` a PS5 game. It does
+not say which console the game is on: a PS5 runs both.
+
 ## PS4 app packages
 
 A PS4 homebrew package becomes a PS5 folder app in three steps: extract it with
