@@ -107,6 +107,15 @@ range is open until `lspci` and the kernel log are seen on it.
   VC-1, MPEG-2) and encode (H.264, HEVC I-frames only).
 - 1080p, 1440p and 2160p at 60 Hz broadly; 120 Hz confirmed only at 1440p on one monitor; HDR
   and RGB range are TODO (patches README). Some monitors need `video=DP-1:...` removed.
+- `video=` does not choose the desktop's mode. The kernel marks that mode as user-defined, never
+  as preferred, and only in-kernel clients such as fbdev honour it
+  ([drm_probe_helper.c](https://github.com/torvalds/linux/blob/v7.4/drivers/gpu/drm/drm_probe_helper.c)).
+  wlroots takes the preferred mode, else the first listed
+  ([output.c](https://gitlab.freedesktop.org/wlroots/wlroots/-/blob/master/types/output/output.c)).
+  KWin takes the preferred or native size at its highest refresh, else the largest
+  ([outputconfigurationstore.cpp](https://github.com/KDE/kwin/blob/v6.8.4/src/outputconfigurationstore.cpp)).
+  To boot into one mode, the driver's `mode_valid` drops the unwanted ones, so that the
+  connector's list starts with it.
 - Ethernet on all models; Wi-Fi on Marvell (fat and slim) and MediaTek MT7925 (Pro); DualSense
   over internal Bluetooth or a dongle (the patches TODO still lists an xHCI fix "to enable
   Bluetooth": conflict, open).
@@ -227,7 +236,9 @@ Nothing else is built. What each missing step would be:
 
 2. **Other firmware**: `ps5_vcn.bin` is built in; the rest would be `hardware.firmware` with
    linux-firmware, and anything a built-in driver requests at probe goes in the initramfs,
-   because a built-in driver probes before the root filesystem is mounted.
+   because a built-in driver probes before the root filesystem is mounted. Such a blob is an
+   uncompressed cpio named in `boot.initrd.prepend`, like early CPU microcode; left in
+   `hardware.firmware` alone it arrives too late and the device never initialises, with no error.
 
 3. **Boot files**: the FAT32 partition mounted at `/boot/efi`, and `boot.loader.external` with
    an `installHook` that copies the generation's kernel as `bzImage`, its initrd as `initrd.img`
