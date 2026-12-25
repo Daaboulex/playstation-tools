@@ -94,9 +94,9 @@ which a normal autoload list starts, has to be left out of a Linux boot.
 ## Graphics (source)
 
 Mesa needs no patch. AMD GPUs are identified by the family the kernel reports, not by PCI ID,
-and nixpkgs' mesa 26.2.5 handles gfx1013: it identifies the chip, disables its broken compute
+and nixpkgs' mesa handles gfx1013: it identifies the chip, disables its broken compute
 queue and enables ray-tracing instructions (`src/amd/common/ac_gpu_info.c`), and addrlib covers
-revisions 0x82 to 0x86 (`amdgpu_asic_addr.h`). The Arch image installs stock `mesa` and
+revisions 0x82 to 0x85 (`amdgpu_asic_addr.h`). The Arch image installs stock `mesa` and
 `vulkan-radeon` (`distros/arch/image.yaml`). The README recommends `RADV_DEBUG=nohiz` for
 graphical glitches, as for the BC-250 (readme). Whether a given console's revision falls in that
 range is open until `lspci` and the kernel log are seen on it.

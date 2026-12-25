@@ -94,6 +94,11 @@
               touch "$out"
             '';
             fpkg-playgo-boundary = pkgs.callPackage ./fixtures/playgo-trigger.nix { };
+            fpkg-builder-opens-its-window = inputs.std.lib.guiStartsBare {
+              inherit pkgs;
+              app = pkgs.psviethoa-fpkg-builder;
+              program = "${pkgs.psviethoa-fpkg-builder}/bin/psviethoa-fpkg-builder";
+            };
             fpkg-builder-smoke = pkgs.runCommand "fpkg-builder-smoke" { } ''
               export HOME="$TMPDIR/home"
               mkdir -p "$HOME"

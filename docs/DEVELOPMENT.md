@@ -17,9 +17,9 @@ nix flake check --no-eval-cache
 ```
 
 It runs [`check.py`](../check.py) (no console, no network), `pst fpkg` on a synthetic dump that
-only the patched `pkgtool` can package, and on x86_64-linux the packaging standard's lint, ruff
-included. On aarch64-linux the check does not run the lint. The dev shell installs the same lint
-as a pre-commit hook, which is what runs it there.
+only the patched `pkgtool` can package, and the packaging standard's lint, ruff included, which the
+dev shell also installs as a pre-commit hook. It starts the FPKG builder in a session without a
+desktop, and its window has to open (`fpkg-builder-opens-its-window`).
 
 On x86_64-linux it also evaluates the NixOS module with `ps5-linux.kernel.enable` on
 (`module-eval-nixos`) and generates that kernel's config (`ps5-kernel-config`).
