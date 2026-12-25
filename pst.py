@@ -83,7 +83,7 @@ PLAYDEN_INSTALLS = "/data/playden/runtime-state/installs.json"
 GAME_PATCH_REPOS = ("ZiZc3/VI-Patch",)
 PAYLOAD_UPLOAD_TIMEOUT = 900
 WATCHED_PAYLOADS = {
-    "ps5-mvfg": ("Swordpdf/ps5-mvfg", "auto-mvfg120.elf"),
+    "ps5-mvfg": ("Swordpdf/ps5-fgng", "ps5-fg-ng-{version}.elf"),
 }
 GAME_PATCH_MAX_BYTES = 1 << 20
 GAME_PATCH_LOADERS = {
@@ -758,7 +758,9 @@ def cmd_payload_update(args):
     elif watched:
         repo, asset_name = watched
         release = github_latest(repo)
-        asset = release_asset(release, asset_name)
+        asset = release_asset(
+            release, asset_name.format(version=release["tag_name"].lstrip("v"))
+        )
     else:
         raise Fail(
             f"unknown payload {args.name!r}: not in Payload Manager's catalog or WATCHED_PAYLOADS in pst.py"

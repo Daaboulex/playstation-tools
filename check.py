@@ -939,14 +939,14 @@ def check_watched_payloads():
         pst.verified_download,
         pst.WATCHED_PAYLOADS,
     )
-    pst.WATCHED_PAYLOADS = {"Frame-Tool": ("someone/frame-tool", "base.elf")}
+    pst.WATCHED_PAYLOADS = {"Frame-Tool": ("someone/frame-tool", "base-{version}.elf")}
     pst.mirror_entries = lambda: {
         "nanoDNS": {"source": "https://github.com/drakmor/nanoDNS/releases"}
     }
     pst.github_latest = lambda repo: {
         "tag_name": "v1.2",
         "prerelease": False,
-        "assets": [{"name": "pro.elf"}, {"name": "base.elf"}],
+        "assets": [{"name": "base-1.2-pro.elf"}, {"name": "base-1.2.elf"}],
     }
     picked = []
 
@@ -959,7 +959,7 @@ def check_watched_payloads():
     pst.pm, pst.pm_post = fake.get, fake.post
     with contextlib.redirect_stdout(io.StringIO()):
         pst.cmd_payload_update(pst.argparse.Namespace(name="Frame-Tool", replace=False))
-    assert picked == ["base.elf"], picked
+    assert picked == ["base-1.2.elf"], picked
     assert fake.timeouts == [pst.PAYLOAD_UPLOAD_TIMEOUT], fake.timeouts
     assert [item["filename"] for item in fake.items] == ["Frame-Tool_v1.2.elf"], (
         fake.items

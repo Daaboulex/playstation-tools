@@ -39,17 +39,19 @@ One loader per game: both apply the same file.
 
 ## Frame generation for GTA VI
 
-Read from each project's page on 2026-12-01 and 2026-12-05. LPZ-Framegen publishes its own Payload
-Manager catalog; ps5-mvfg is in `WATCHED_PAYLOADS`. Run one at a time, since both inject into the game.
+LPZ-Framegen read from its page on 2026-12-01, FGNG from its README and release notes at v1.0.0.
+LPZ-Framegen publishes its own Payload Manager catalog. FGNG replaced ps5-mvfg in the same
+repository and is in `WATCHED_PAYLOADS` under the name `ps5-mvfg`. Run one at a time, since both
+inject into the game.
 
-| | [LPZ-Framegen][lpz] | [ps5-mvfg][mvfg] |
+| | [LPZ-Framegen][lpz] | [FGNG][fgng] |
 |---|---|---|
-| Console | Base PS5 | One file for base PS5 and PS5 Pro since v0.9; `auto-mvfg120.elf` stays resident and arms every launch |
+| Console | Base PS5 | One file for base PS5 and PS5 Pro; `ps5-fg-ng-<version>.elf` stays resident and goes into every start of the game until the console restarts |
 | Frames | 30 to 60 | Chosen live in its menu: 40 to 120, 60 to 120, 30 to 60, unlocked, off |
-| Generator | MihawkGen; Lossless Scaling's when you own it | MOTION, FSR3 or LSFG; every mode needs `Lossless.dll` 3.2.2.0 at `/data/ps5-lsfg/` |
-| Next to patches | Works beside VI-Patch and PS Patch System | Applies its own game patches at start; not beside PS Patch System |
-| Tested on | PPSA38500 only | PPSA38500 only |
-| Needs | | ShadowMount+ running: the game loads the module from `/data`. With Kraken Mount in its place the game cannot reach `/data` and frame generation does not start (its loader log, 2026-12-05) |
+| Generator | MihawkGen; Lossless Scaling's when you own it | MOTION or FSR3, with nothing from Lossless Scaling; a second file, `ps5-fg-ng-<version>-lsfg4.elf`, runs LSFG 4.0 in MOTION's place from a pack made from your own copy |
+| Next to patches | Works beside VI-Patch and PS Patch System | Applies its own game patches at start. Does not run beside ps5-mvfg: take that out of the autoload and restart the console before sending FGNG |
+| Tested on | PPSA38500 only | PPSA38500 at version 01.002.001 only |
+| Needs | | ps5-mvfg v0.9 needed ShadowMount+ running: the game loaded its module from `/data`, and with Kraken Mount in its place the game could not reach `/data` and frame generation did not start (its loader log, 2026-12-05). Whether FGNG needs it is open |
 
 ## OnionHEN beside kstuff-fpkg
 
@@ -68,7 +70,7 @@ Manager catalog; ps5-mvfg is in `WATCHED_PAYLOADS`. Run one at a time, since bot
 
 [pps]: https://github.com/illusionyy/ps-patch-system
 [lpz]: https://github.com/Lilpez/LPZ-Framegen
-[mvfg]: https://github.com/Swordpdf/ps5-mvfg
+[fgng]: https://github.com/Swordpdf/ps5-fgng
 [onion]: https://github.com/aydencharles/onionHEN
 [vi]: https://github.com/ZiZc3/VI-Patch
 [onion92]: https://github.com/aydencharles/onionHEN/issues/92
