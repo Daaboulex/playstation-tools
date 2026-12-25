@@ -1,4 +1,7 @@
 {
-  "version": "3.3.0",
-  "hash": "sha256-lKlAhXdjLbIa7UurFc1lDfQWpWzOsbfJktVL11Ak/Xo="
+  "version": "3.4.0",
+  "hashes": {
+    "x86_64-linux": "sha256-vAYG7Syf7Moff2KUx82TrEPBpzmJ2sEkCFUVvo7mRrs=",
+    "aarch64-linux": "sha256-iiNG3BFzEGHAW0+SSvAk+URiUxSg3/JvLWX9flJ2KnA="
+  }
 }

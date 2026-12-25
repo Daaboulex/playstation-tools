@@ -22,6 +22,11 @@
 
 let
   pin = lib.importJSON ./fpkg-builder.json;
+  releaseNames = {
+    x86_64-linux = "x64";
+    aarch64-linux = "arm64";
+  };
+  inherit (stdenv.hostPlatform) system;
   loadedAtRuntime = [
     fontconfig
     icu
@@ -42,8 +47,8 @@ stdenv.mkDerivation {
   inherit (pin) version;
 
   src = fetchurl {
-    url = "https://github.com/thanhsondev/PSVIETHOA-FPKG-Builder/releases/download/v${pin.version}/PSVIETHOA-FPKG-Builder-${pin.version}-Linux-x64.tar.gz";
-    inherit (pin) hash;
+    url = "https://github.com/thanhsondev/PSVIETHOA-FPKG-Builder/releases/download/v${pin.version}/PSVIETHOA-FPKG-Builder-${pin.version}-Linux-${releaseNames.${system}}.tar.gz";
+    hash = pin.hashes.${system};
   };
 
   sourceRoot = ".";
@@ -100,7 +105,7 @@ stdenv.mkDerivation {
       binaryNativeCode
       binaryBytecode
     ];
-    platforms = [ "x86_64-linux" ];
+    platforms = lib.attrNames releaseNames;
     mainProgram = "fpkg-cli";
   };
 }

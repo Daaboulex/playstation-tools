@@ -82,8 +82,6 @@
 
           packages = {
             default = pkgs.playstation-tools;
-          }
-          // lib.optionalAttrs (system == "x86_64-linux") {
             inherit (pkgs) psviethoa-fpkg-builder;
           };
 
@@ -96,6 +94,21 @@
               touch "$out"
             '';
             fpkg-playgo-boundary = pkgs.callPackage ./fixtures/playgo-trigger.nix { };
+            fpkg-builder-smoke = pkgs.runCommand "fpkg-builder-smoke" { } ''
+              export HOME="$TMPDIR/home"
+              mkdir -p "$HOME"
+              if ! ${lib.getExe pkgs.psviethoa-fpkg-builder} info > info.txt 2>&1; then
+                cat info.txt
+                echo "fpkg-cli info exited non-zero"
+                exit 1
+              fi
+              if ! grep -q '^\[OK\] LibProsperoPkg engine' info.txt; then
+                cat info.txt
+                echo "fpkg-cli info did not report the LibProsperoPkg engine as loaded"
+                exit 1
+              fi
+              touch "$out"
+            '';
           }
           // lib.optionalAttrs (system == "x86_64-linux") (
             let
@@ -115,21 +128,6 @@
               };
             in
             {
-              fpkg-builder-smoke = pkgs.runCommand "fpkg-builder-smoke" { } ''
-                export HOME="$TMPDIR/home"
-                mkdir -p "$HOME"
-                if ! ${lib.getExe pkgs.psviethoa-fpkg-builder} info > info.txt 2>&1; then
-                  cat info.txt
-                  echo "fpkg-cli info exited non-zero"
-                  exit 1
-                fi
-                if ! grep -q '^\[OK\] LibProsperoPkg engine' info.txt; then
-                  cat info.txt
-                  echo "fpkg-cli info did not report the LibProsperoPkg engine as loaded"
-                  exit 1
-                fi
-                touch "$out"
-              '';
               module-eval-nixos = inputs.std.lib.nixosModuleCheck {
                 inherit (inputs) nixpkgs;
                 inherit system;
