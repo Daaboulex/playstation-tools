@@ -15,10 +15,10 @@ each project's own page on 2026-11-28.
 |---|---|---|
 | What it is | A patch loader with a web page on port 23900 | A toolbox: overlay, fan control, payload manager, patch engine |
 | Ships as | ELF payloads only | One ELF payload |
-| Firmware its page lists | PS5 3.00 to 12.70 | 13.0 to 13.6 since v0.9.0 |
+| Firmware its page lists | PS5 3.00 to 12.70 | 4.03 to 13.60, in the release notes of v1.0.0-beta10 |
 | Reads PS5 patch files from | `/data/user/patches/xml_prospero/` | Game Patches: `/data/OnionHEN/patches/xml/<TITLEID>.xml` or `<TITLEID>_<VERSION>.xml`; Cheats also read them from `/data/OnionHEN/cheats/` |
-| Reads PS-Game-Patch XML | Yes | Since [PR #127][onion127], merged after v0.9.0; the nightly build has it |
-| Forces 120 Hz output | Yes, a setting | Since v1.0.0: Game Tools has Unlock HFR / VRR and Force 120Hz, both off by default |
+| Reads PS-Game-Patch XML | Yes | Yes, since v1.0.0-beta1 ([PR #127][onion127]) |
+| Forces 120 Hz output | Yes, a setting | Game Tools has Force 120Hz output and Unlock HFR/VRR attributes, both off by default. Since v1.0.0-beta10 it forces only the titles on its 120Hz Allowlist; an empty list forces none |
 | Applies a patch | When the game starts | Game Patches: when the game starts, with the toggles kept per game. Cheats: into the running game, reset at every start. It downloads no XML catalog |
 | Limits | | A `bytes` line of at most 255 bytes and a Note of at most 255 characters; a patch over either is skipped whole |
 
@@ -55,18 +55,15 @@ inject into the game.
 
 ## OnionHEN beside kstuff-fpkg
 
-- It starts its bundled kstuff-lite 1.11 by default, which lists fPKG support up to 11.60.
-  Only one kstuff runs.
-- To keep another kstuff: load it first and turn the bundled one off in Toolbox > Plugins >
-  Kstuff, or with an empty `/data/OnionHEN/no_kstuff`; or put the replacement at
-  `/data/OnionHEN/kstuff.elf`, which OnionHEN starts instead.
+- Since v1.0.0-beta1 it bundles and starts no kstuff. Load your own kstuff first: OnionHEN
+  waits up to 30 seconds for it, then stops with a notice.
 - Load it last, after a delay. While it starts, ShellUI can freeze, show a system error and
   recover about 30 s later ([#92][onion92], [#119][onion119]); the author's advice is a delay
   before it and no controller input while it shows Starting. A freeze from controller input
-  during the start was fixed in [PR #147][onion147], after v0.9.0.
+  during the start was fixed in [PR #147][onion147].
 - Its ShadowMount+ and FTP are optional plugins: one ShadowMountPlus only.
 - On 13.40 on 2026-11-28 it started cleanly as the last autoload entry, 5 s after the others,
-  with its bundled kstuff off and the kstuff 1.15 test3 build loaded first.
+  with the kstuff 1.15 test3 build loaded first.
 
 [pps]: https://github.com/illusionyy/ps-patch-system
 [lpz]: https://github.com/Lilpez/LPZ-Framegen

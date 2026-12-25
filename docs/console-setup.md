@@ -67,9 +67,9 @@ connections from the console itself only.
 leolobato/playden-ps5 plays Windows games from your own Steam library through prospero-win, a
 Wine port: a native app (`FAKE77031`) plus a runtime kit in `/data/playden/kits/`. Read on
 2026-10-14: v0.2.0 was an early alpha tested only on 13.60; the app and the kit move together
-(0.2.0 accepts only kit H r8); it has no self-update; it stores the Steam sign-in token
-unencrypted on the console, readable by anyone on the network through the login-less FTP; a bug
-could overwrite Steam Cloud saves; a running game gets elevated rights.
+(0.2.0 accepts only kit H r8); it stores the Steam sign-in token unencrypted on the console,
+readable by anyone on the network through the login-less FTP; a bug could overwrite Steam Cloud
+saves; a running game gets elevated rights. Since 0.3.0 it updates itself from its GitHub releases.
 
 Playden reads its own state files, the game settings among them, only when Playden's user owns
 them. A file written over FTP belongs to the FTP server's user, so Playden reports that the game

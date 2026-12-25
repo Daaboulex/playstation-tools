@@ -17,7 +17,7 @@ on a console for this research. Each claim says how it was checked:
    `source/offsets.c`), added in commit `6b2ba2f` on 2026-10-22 by soniciso1. The commit says
    the tables were derived from the decrypted 13.40 kernel and that "13.40 was also booted on a
    devkit" (source, report). The last tagged release is still v2.5 of 2026-09-05 (3.00 to
-   7.61), and the README's per-firmware list names 13.00, 13.20 and 13.60 but not 13.40
+   7.61); the README's per-firmware list now names 13.40 and 13.42 beside 13.00, 13.20 and 13.60
    (readme). soniciso1's fork release `v2026.10.22-all11-13` includes 13.40 and says it "needs a
    hardware pass before being treated as proven" (report). Retail reports from 2026-10-26: issue
    #79, a PS5 Digital CFI-2015 on 13.40 running Ubuntu from an external USB SSD, with display
@@ -29,9 +29,9 @@ on a console for this research. Each claim says how it was checked:
    the Relapse kernel fix in 14.00 and the hypervisor fix in 14.10 (report, one secondary
    source). 13.60 is the best-supported firmware and the practical ceiling.
 3. **NixOS has not been done on a PS5, and it is a smaller job than the PS4 was.** PS5 Linux is
-   mainline Linux 7.2.3 plus one patch and one `.config` (source), not a vendor fork; that config
-   already enables everything systemd and NixOS need (source); stock mesa supports the GPU
-   (source). nixpkgs has `linux_7_2` 7.2.12, mesa 26.2.5 and systemd 262 (checked with nix eval).
+   a kernel.org stable release plus one patch and one `.config` (source), not a vendor fork; that
+   config already enables everything systemd and NixOS need (source); stock mesa supports the GPU
+   (source).
 4. **The boot lock stays.** Linux needs the exploit on every cold boot (readme: "this is a
    soft-mod"). No persistent or exploit-free boot exists publicly. A warm reboot inside Linux
    uses kexec and needs no exploit (source).
@@ -71,7 +71,7 @@ which a normal autoload list starts, has to be left out of a Linux boot.
 
 ## The kernel (source)
 
-- `ps5-linux-patches`: `.config` ("Linux/x86 7.2.3 Kernel Configuration"), `linux.patch` and
+- `ps5-linux-patches`: `.config` ("Linux/x86 <version> Kernel Configuration"), `linux.patch` and
   `firmware/`. Build: check out kernel.org stable at the version the `.config` names, `git apply
   linux.patch`, copy the `.config`, `make`.
 - `linux.patch` changes 89 files: `arch/x86/platform/ps5` (platform, reboot, power-off),
@@ -214,25 +214,14 @@ options in the [README](../README.md)):
 Nothing else is built. What each missing step would be:
 
 1. **The patch set on a newer kernel**: nothing here rebases `linux.patch`, so a kernel other
-   than the default builds only once the patch applies to its source. Measured on 2026-10-26
-   with `patch --dry-run` (newest patches tag that day: `kernel-7.2.3-1ec6a4a`):
-   - nixpkgs' 7.2.12: two hunks fail even with fuzz, `btusb.c` (new upstream flags next to the
-     patch's) and one in `amdgpu_dm.c` (display init moved), a small rebase.
-   - vanilla 7.3: 16 hunks fail in 8 files, 8 of them in `amdgpu_dm.c`, a real rebase of the
-     display hotplug code.
-   - CachyOS `cachyos-7.3.0-4` (the source xddxdd/nix-cachyos-kernel built "latest" from that
-     day; LTS was 6.18.55): 15 hunks fail in 7 files (`amdgpu_dm.c` 8, `btusb.c` 2, and one each
-     in `amdgpu.h`, `amdgpu_drv.c`, `iommu/amd/init.c`, `asm/setup.h`, `kvm/x86.c`). CachyOS's
-     own changes add no conflict; the failures are the 7.2 to 7.3 drift. The BORE scheduler
-     patch shares no file with `linux.patch`.
-   - CachyOS's `config` has `X86_EXTENDED_PLATFORM` off, which `X86_PS5` depends on, and lacks
-     `AHCI_SALINA`, `MTS` and the built-in `ps5_vcn.bin`; the module's `structuredExtraConfig`
-     sets them. Its builder sets `ignoreConfigErrors`, so without the config guard, which
-     requires `CONFIG_X86_PS5=y` in the generated config, a dropped option would go unnoticed.
+   than the default builds only once the patch applies to its source. Read on 2026-10-26:
+   CachyOS's `config` has `X86_EXTENDED_PLATFORM` off, which `X86_PS5` depends on, and lacks
+   `AHCI_SALINA`, `MTS` and the built-in `ps5_vcn.bin`; the module's `structuredExtraConfig`
+   sets them. Its builder sets `ignoreConfigErrors`, so without the config guard, which
+   requires `CONFIG_X86_PS5=y` in the generated config, a dropped option would go unnoticed.
 
    A CachyOS kernel for the PS5 would be the LTO build at `x86-64-v3`, never `native` or
-   `zen4`: the PS5's Zen 2 has AVX2 and no AVX-512. It needs a patch that applies to its
-   source: upstream's 7.3 tag or a rebase of the 15 hunks.
+   `zen4`: the PS5's Zen 2 has AVX2 and no AVX-512.
 
 2. **Other firmware**: `ps5_vcn.bin` is built in; the rest would be `hardware.firmware` with
    linux-firmware, and anything a built-in driver requests at probe goes in the initramfs,
@@ -281,7 +270,7 @@ Read in the cloned repositories: `ps5-linux-loader` (`README.md`, `source/main.c
 `source/offsets.c`, `source/loader.c`, `include/config.h`, commit `6b2ba2f`),
 `ps5-linux-patches` (`README.md`, `.config`, `linux.patch`, `firmware/`), `ps5-linux-image`
 (`boot/`, `distros/`), `ps5-linux-tools` (`README.md`, `ps5-linux-warm-reboot.sh`). nixpkgs:
-`linux_7_2`, `mesa` source 26.2.5 (`src/amd/common/ac_gpu_info.c`,
+`mesa` source 26.2.5 (`src/amd/common/ac_gpu_info.c`,
 `src/amd/addrlib/src/amdgpu_asic_addr.h`), `nixos/modules/system/boot/loader/external`.
 Reports: github.com/soniciso1/ps5-linux-loader releases; github.com/PS5Dev/Byepervisor-Reborn
 and github.com/EchoStretch/Byepervisor-Reborn (`include/offsets/13_40.h` exists only in the
