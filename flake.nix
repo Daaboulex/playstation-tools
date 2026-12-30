@@ -98,6 +98,14 @@
               inherit pkgs;
               app = pkgs.psviethoa-fpkg-builder;
               program = "${pkgs.psviethoa-fpkg-builder}/bin/psviethoa-fpkg-builder";
+              absent =
+                lib.genAttrs [ "wine" "wine64" ] (_: "the README names Wine as yours to install")
+                // lib.genAttrs [ "liblttng-ust.so.0" "liblttng-ust-tracepoint.so.0" ] (
+                  _: ".NET traces itself with it, and runs without"
+                )
+                // {
+                  "liblibc.so" = ".NET puts lib and .so around each name it is given before it tries the name itself";
+                };
             };
             fpkg-builder-smoke = pkgs.runCommand "fpkg-builder-smoke" { } ''
               export HOME="$TMPDIR/home"
