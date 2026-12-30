@@ -7,6 +7,7 @@
   },
   "packageFile": "flake.nix",
   "versionFile": "version.json",
+  "generated": ["local/"],
   "description": "pst - command-line tool for jailbroken PS4 and PS5 consoles: status, payloads, game dumps, fake packages and saves",
   "topics": [
     "nix",
