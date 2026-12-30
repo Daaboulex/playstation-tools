@@ -237,9 +237,15 @@ Nothing else is built. What each missing step would be:
 4. **Root**: ext4 by label, on the USB drive or the M.2.
 
 5. **Services**: fan and boost as NixOS services built from `ps5-linux-tools`, the IW620 Wi-Fi
-   driver as an out-of-tree module, DualSense through internal Bluetooth or a dongle.
+   driver as an out-of-tree module, DualSense through internal Bluetooth or a dongle, and
+   `ps5-bt-sync` from the patches' `bluetooth/`.
 
-6. **The Steam console session**: the project's CachyOS image (source,
+6. **The PS5 Pro's own GPU firmware**: the loader dumps eight `viola_*.bin` files to the boot
+   partition, and amdgpu wants them in the initramfs. Upstream's `ps5-stage-gpu-firmware`
+   writes to `/usr/lib/firmware` and rebuilds the initramfs in place, which NixOS has no
+   counterpart for. Without them a PS5 Pro runs like a base PS5 and has no GPU clock scaling.
+
+7. **The Steam console session**: the project's CachyOS image (source,
    `distros/cachyos/`) autologins a `steam` user on tty1 and runs `gamescope --backend drm -e
    --prefer-output DP-1 --sdr-gamut-wideness 0 -- steam -gamepadui`, with a switch to Plasma and
    back; the console's HDMI output appears as `DP-1`. On NixOS that is
@@ -248,7 +254,7 @@ Nothing else is built. What each missing step would be:
    `RADV_DEBUG=nohiz` and report panics on kernels 6.15.0 to 6.15.6 and 6.17.8 to 6.17.10
    (report, one community guide).
 
-7. **Deploy**: `nixos-rebuild switch --target-host` from another machine; the console
+8. **Deploy**: `nixos-rebuild switch --target-host` from another machine; the console
    builds nothing.
 
 ## Before trying it on a 13.40 console

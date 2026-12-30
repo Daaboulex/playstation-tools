@@ -7,8 +7,10 @@
   makeDesktopItem,
   copyDesktopItems,
   fontconfig,
+  gtk3,
   icu,
   openssl,
+  xdg-utils,
   zlib,
   libGL,
   libICE,
@@ -29,6 +31,7 @@ let
   inherit (stdenv.hostPlatform) system;
   loadedAtRuntime = [
     fontconfig
+    gtk3
     icu
     openssl
     zlib
@@ -78,7 +81,8 @@ stdenv.mkDerivation {
     makeWrapper $out/libexec/psviethoa-fpkg-builder/fpkg-cli/fpkg-cli $out/bin/fpkg-cli \
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath loadedAtRuntime}
     makeWrapper $out/libexec/psviethoa-fpkg-builder/app/PsViethoa.FpkgBuilder.App $out/bin/psviethoa-fpkg-builder \
-      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath loadedAtRuntime}
+      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath loadedAtRuntime} \
+      --suffix PATH : ${lib.makeBinPath [ xdg-utils ]}
     runHook postInstall
   '';
 
